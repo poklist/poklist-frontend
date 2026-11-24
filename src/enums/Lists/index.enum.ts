@@ -1,6 +1,6 @@
 export enum Category {
   OTHERS = 1,
-  LIFESTYLE = 2,
+  LIFESTYLE = 26, // 2
   FOOD = 3,
   CULTURE = 4,
   TRAVELING = 5,
@@ -8,6 +8,12 @@ export enum Category {
   TECHNOLOGY = 7,
   GROWTH = 8,
   HEALTH = 9,
+  CAREER_GROWTH = 22,
+  PERSONAL_FINANCE = 23,
+  MIND_BODY_TRAINING = 24,
+  CULTURE_TRENDS = 25,
+  FOOD_TRAVEL = 27,
+  OTHER_INSPIRATION = 28,
 }
 
 export enum ListType {
@@ -21,7 +27,6 @@ export enum ListLockMethod {
   QUESTION = 'question',
 }
 
-// BE §3：密碼／題目設定版本的啟用狀態，不代表名單是否刪除
 export enum LockConfigStatus {
   ACTIVE = 'active',
   INACTIVE = 'inactive',

@@ -141,6 +141,7 @@ const ListCard: React.FC<IListCardProps> = ({ data }: IListCardProps) => {
           likeCount={likeCount}
           createdAtString={createdAtString}
           listType={data.type}
+          lockMethod={data.lock.method}
           isUpdatedRecently={isUpdatedRecently()}
         />
 

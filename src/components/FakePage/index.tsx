@@ -11,6 +11,7 @@ const emptyPayloads: FakePagePayloads = {
   listSelector: null,
   lockConfig: null,
   replyList: [],
+  unlockList: null,
 };
 
 export const FakePageProvider: React.FC<{ children: React.ReactNode }> = ({

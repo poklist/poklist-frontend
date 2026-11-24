@@ -78,6 +78,7 @@ interface IDrawerProps {
   isShowClose: boolean;
   isCloseable?: boolean;
   className?: string;
+  overlayClassName?: string;
   onClose?: () => void;
 }
 export const DrawerComponent: React.FC<IDrawerProps> = ({
@@ -90,6 +91,7 @@ export const DrawerComponent: React.FC<IDrawerProps> = ({
   isShowClose,
   isCloseable = true,
   className,
+  overlayClassName,
   onClose,
 }) => {
   const { isOpen, closeDrawer, options } = useDrawer(drawerId);
@@ -126,6 +128,7 @@ export const DrawerComponent: React.FC<IDrawerProps> = ({
       }}
     >
       <DrawerContent
+        overlayClassName={overlayClassName}
         onInteractOutside={(e) => {
           if (!closeable) {
             e.preventDefault();

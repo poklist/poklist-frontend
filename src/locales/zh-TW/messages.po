@@ -88,6 +88,10 @@ msgid "公開"
 msgstr "公開"
 
 #: src/app/[userCode]/list/[id]/_components/ListCard/ListCardHeader/index.tsx
+msgid "上鎖"
+msgstr "上鎖"
+
+#: src/app/[userCode]/list/[id]/_components/ListCard/ListCardHeader/index.tsx
 #: src/app/list/_components/Form/VisibilityFields/index.tsx
 msgid "隱藏"
 msgstr "隱藏"
@@ -138,6 +142,39 @@ msgstr "永久刪除整個名單及所有靈感，這將無法復原！"
 #: src/app/_shared/_components/List/DeleteButton/index.tsx
 msgid "刪除名單與所有靈感"
 msgstr "刪除名單與所有靈感"
+
+#: src/app/[userCode]/list/[id]/_components/LockedHintDrawer/index.tsx
+msgid "嘿！這名單已上鎖了"
+msgstr "嘿！這名單已上鎖了"
+
+#: src/app/[userCode]/list/[id]/_components/LockedHintDrawer/index.tsx
+msgid "解鎖名單內容"
+msgstr "解鎖名單內容"
+
+#: src/app/[userCode]/list/[id]/_components/LockedHintDrawer/index.tsx
+msgid "解鎖名額即將額滿"
+msgstr "解鎖名額即將額滿"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "回答問題 解鎖名單"
+msgstr "回答問題 解鎖名單"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "回答密碼 解鎖名單"
+msgstr "回答密碼 解鎖名單"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "請輸入密碼"
+msgstr "請輸入密碼"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "在此輸入..."
+msgstr "在此輸入..."
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "解鎖名單"
+msgstr "解鎖名單"
 
 #: src/app/[userCode]/list/[id]/edit/client.tsx
 msgid "編輯名單"
@@ -223,14 +260,19 @@ msgstr "美食"
 #: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/official/_components/FeatureSection/index.tsx
 #: src/constants/Lists/i18n.ts
-msgid "文化"
-msgstr "文化"
+msgid "旅遊"
+msgstr "旅遊"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/constants/Lists/i18n.ts
+msgid "吃喝旅行"
+msgstr "吃喝旅行"
 
 #: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/official/_components/FeatureSection/index.tsx
 #: src/constants/Lists/i18n.ts
-msgid "旅遊"
-msgstr "旅遊"
+msgid "文化"
+msgstr "文化"
 
 #: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/official/_components/FeatureSection/index.tsx
@@ -239,10 +281,20 @@ msgid "娛樂"
 msgstr "娛樂"
 
 #: src/app/discovery/_components/ListSection/index.tsx
+#: src/constants/Lists/i18n.ts
+msgid "文化潮流"
+msgstr "文化潮流"
+
+#: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/official/_components/FeatureSection/index.tsx
 #: src/constants/Lists/i18n.ts
 msgid "數位科技"
 msgstr "數位科技"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/constants/Lists/i18n.ts
+msgid "工作成長"
+msgstr "工作成長"
 
 #: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/official/_components/FeatureSection/index.tsx
@@ -257,11 +309,26 @@ msgid "健康與健身"
 msgstr "健康與健身"
 
 #: src/app/discovery/_components/ListSection/index.tsx
+#: src/constants/Lists/i18n.ts
+msgid "身心訓練"
+msgstr "身心訓練"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/constants/Lists/i18n.ts
+msgid "理財小技"
+msgstr "理財小技"
+
+#: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/official/_components/FeatureSection/index.tsx
 #: src/app/settings/_components/BlocksSection/index.tsx
 #: src/constants/Lists/i18n.ts
 msgid "其他"
 msgstr "其他"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/constants/Lists/i18n.ts
+msgid "其他靈感"
+msgstr "其他靈感"
 
 #: src/app/discovery/_components/ListSection/index.tsx
 msgid "這 vibe 我可以"
@@ -272,12 +339,20 @@ msgid "好想吃吃喝喝"
 msgstr "好想吃吃喝喝"
 
 #: src/app/discovery/_components/ListSection/index.tsx
-msgid "有點溫度的東西"
-msgstr "有點溫度的東西"
-
-#: src/app/discovery/_components/ListSection/index.tsx
 msgid "出去玩耍的私筆記"
 msgstr "出去玩耍的私筆記"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+msgid ""
+msgstr "/+Z5u4"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+msgid "有點溫度的東西"
+msgstr "有點溫度的東西"
 
 #: src/app/discovery/_components/ListSection/index.tsx
 msgid "耳機一戴，世界走開"
@@ -295,6 +370,7 @@ msgstr "慢慢懂的一些事"
 msgid "練出好狀態"
 msgstr "練出好狀態"
 
+#: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/discovery/_components/ListSection/index.tsx
 msgid "喜歡的都在這"
 msgstr "喜歡的都在這"
@@ -915,6 +991,18 @@ msgstr "立即申請"
 msgid "設定中心"
 msgstr "設定中心"
 
+#: src/app/user/_components/CompleteProfileDrawer.tsx
+msgid "哎呀～只差一步！"
+msgstr "哎呀～只差一步！"
+
+#: src/app/user/_components/CompleteProfileDrawer.tsx
+msgid "編輯你的姓名與帳號，完成個人檔案。"
+msgstr "編輯你的姓名與帳號，完成個人檔案。"
+
+#: src/app/user/_components/CompleteProfileDrawer.tsx
+msgid "立即編輯"
+msgstr "立即編輯"
+
 #: src/app/user/_components/HeroSection/FollowersListDrawer.tsx
 #: src/app/user/_components/HeroSection/FollowersListDrawer.tsx
 msgid "粉絲"
@@ -1027,6 +1115,10 @@ msgstr "說說你的好點子"
 #: src/components/Drawer/CreateListOrIdeaDrawer.tsx
 msgid "名單裝著每一筆靈感，從哪裡開寫，隨心所欲。"
 msgstr "名單裝著每一筆靈感，從哪裡開寫，隨心所欲。"
+
+#: src/components/Drawer/LoginDrawer.tsx
+msgid "想解鎖？ 先來登入！"
+msgstr "想解鎖？ 先來登入！"
 
 #: src/components/Drawer/SignupDrawer.tsx
 msgid "哇，你很會開單耶！"

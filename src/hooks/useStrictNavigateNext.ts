@@ -51,6 +51,9 @@ const useStrictNavigationNext = () => {
       });
     },
     editUser: withAuth(() => atNavigate(() => router.push('/user/edit'))),
+    // 登入成功的同一個 handler 內使用：withAuth 讀的是 render 當下的 isLoggedIn（仍是 false），
+    // 會改開 LoginDrawer，所以這裡不包 withAuth
+    completeProfile: () => atNavigate(() => router.push('/user/edit')),
     createList: withAuth(() => atNavigate(() => router.push('/list/create'))),
     viewList: (userCode: string, listID: string, ideaID?: string) => {
       atNavigate(() => {

@@ -8,7 +8,7 @@ import {
 import { AppProviders } from '@/providers';
 import '@radix-ui/themes/styles.css';
 import type { Metadata } from 'next';
-import { Inter, Noto_Sans } from 'next/font/google';
+import { Inter, Noto_Sans, Noto_Sans_TC } from 'next/font/google';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -20,6 +20,12 @@ const noto_sans = Noto_Sans({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-noto-sans',
+});
+
+const noto_sans_tc = Noto_Sans_TC({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-noto-sans-tc',
 });
 
 const SITE_NAME = 'Relist';
@@ -68,7 +74,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${noto_sans.variable} antialiased`}>
+      <body
+        className={`${inter.variable} ${noto_sans.variable} ${noto_sans_tc.variable} antialiased`}
+      >
         <AppProviders>
           <div id="root">
             <ConditionalLayout>{children}</ConditionalLayout>

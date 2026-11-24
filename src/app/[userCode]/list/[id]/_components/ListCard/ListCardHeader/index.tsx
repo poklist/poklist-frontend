@@ -1,7 +1,8 @@
+import IconLock from '@/components/ui/icons/LockIcon';
 import IconPrivateEye from '@/components/ui/icons/PrivateEyeIcon';
 import IconPublicEye from '@/components/ui/icons/PublicEyeIcon';
 import { CategoriesI18n } from '@/constants/Lists/i18n';
-import { ListType } from '@/enums/Lists/index.enum';
+import { ListLockMethod, ListType } from '@/enums/Lists/index.enum';
 import { Trans } from '@lingui/macro';
 import { useLingui } from '@lingui/react';
 interface ListCardHeaderProps {
@@ -10,6 +11,7 @@ interface ListCardHeaderProps {
   ideaCount: number;
   likeCount: number;
   listType: ListType;
+  lockMethod: ListLockMethod;
   createdAtString: string;
   isUpdatedRecently: boolean;
 }
@@ -20,6 +22,7 @@ const ListCardHeader: React.FC<ListCardHeaderProps> = ({
   ideaCount,
   likeCount,
   listType,
+  lockMethod,
   createdAtString,
   isUpdatedRecently,
 }: ListCardHeaderProps) => {
@@ -51,12 +54,22 @@ const ListCardHeader: React.FC<ListCardHeaderProps> = ({
         <p>•</p>
         <p className="flex items-center justify-center gap-1">
           {listType === ListType.PUBLIC ? (
-            <IconPublicEye />
+            lockMethod === ListLockMethod.NONE ? (
+              <>
+                <IconPublicEye />
+                <Trans>公開</Trans>
+              </>
+            ) : (
+              <>
+                <IconLock />
+                <Trans>上鎖</Trans>
+              </>
+            )
           ) : (
-            <IconPrivateEye />
+            <>
+              <IconPrivateEye /> <Trans>隱藏</Trans>
+            </>
           )}
-          {listType === ListType.PUBLIC && <Trans>公開</Trans>}
-          {listType === ListType.PRIVATE && <Trans>隱藏</Trans>}
         </p>
       </div>
     </div>

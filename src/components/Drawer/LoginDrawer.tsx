@@ -4,6 +4,7 @@ import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { ExternalLinks } from '@/constants/externalLink';
 import { useLogin } from '@/hooks/useLogin';
 import { openWindow } from '@/lib/openLink';
+import useAuthStore from '@/stores/useAuthStore';
 import useCommonStore from '@/stores/useCommonStore';
 import { User } from '@/types/User';
 import { i18n } from '@lingui/core';
@@ -25,7 +26,12 @@ export interface LoginInfo {
  * 當任何地方調用 setIsLoginDrawerOpen(true) 時，都會顯示登入抽屜。
  */
 export const LoginDrawer = () => {
-  const { isLoginDrawerOpen, setIsLoginDrawerOpen } = useCommonStore();
+  const {
+    isLoginDrawerOpen,
+    setIsLoginDrawerOpen,
+    pendingUnlockList,
+    setPendingUnlockList,
+  } = useCommonStore();
   const { handleLogin, handleLoginError } = useLogin();
   const [buttonWidth, setButtonWidth] = useState(376);
 
@@ -39,8 +45,11 @@ export const LoginDrawer = () => {
     return () => window.removeEventListener('resize', updateWidth);
   }, []);
 
+  // 沒登入就關掉：放棄這次的解鎖流程。登入成功後關閉時要保留，
+  // 所以讀 store 的最新值，不用 render 當下的 isLoggedIn
   const handleClose = () => {
     setIsLoginDrawerOpen(false);
+    if (!useAuthStore.getState().isLoggedIn) setPendingUnlockList(null);
   };
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID as string;
@@ -69,8 +78,16 @@ export const LoginDrawer = () => {
             />
           </div>
           <div className="flex flex-col justify-center gap-6 border-t border-t-black bg-yellow-bright-01 pb-px pt-8">
-            <div className="text-center text-xl font-bold text-black-text-01">
-              <Trans>免費登入 立即體驗</Trans>
+            <div
+              data-testid="login-drawer-title"
+              data-variant={pendingUnlockList ? 'unlock' : 'default'}
+              className="text-center text-xl font-bold text-black-text-01"
+            >
+              {pendingUnlockList ? (
+                <Trans>想解鎖？ 先來登入！</Trans>
+              ) : (
+                <Trans>免費登入 立即體驗</Trans>
+              )}
             </div>
             <div className="mx-[4.5rem] mb-px rounded-full pb-0.5 ring-1 ring-black">
               <GoogleLogin

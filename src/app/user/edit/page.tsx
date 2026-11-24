@@ -1,5 +1,7 @@
 'use client';
 
+import CompleteProfileDrawer from '@/app/user/_components/CompleteProfileDrawer';
+import { useDrawer } from '@/components/Drawer/useDrawer';
 import { EditFieldFakePageComponent } from '@/components/FakePage/EditFieldFakePage';
 import { useFakePage } from '@/components/FakePage/useFakePage';
 import EditModeFooter from '@/components/Footer/EditModeFooter';
@@ -7,6 +9,7 @@ import BackToUserHeader from '@/components/Header/BackToUserHeader';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { IconCamera } from '@/components/ui/icons/CameraIcon';
 import LinkIconWrapper from '@/components/ui/wrappers/LinkIconWrapper';
+import { DrawerIds } from '@/constants/Drawer';
 import { socialLinkStarterMap } from '@/constants/User';
 import { EditFieldVariant, FieldType } from '@/enums/EditField/index.enum';
 import { SocialLinkType } from '@/enums/index.enum';
@@ -15,6 +18,7 @@ import { useAuthCheck } from '@/hooks/useAuth';
 import useStrictNavigateNext from '@/hooks/useStrictNavigateNext';
 import { extractUsernameFromUrl, urlPreview } from '@/lib/utils';
 import { validateUserCode } from '@/lib/validator';
+import useCommonStore from '@/stores/useCommonStore';
 import useEditProfileStore from '@/stores/useEditProfileStore';
 import useUserStore from '@/stores/useUserStore';
 import { IEditFieldConfig } from '@/types/EditField/index.d';
@@ -36,9 +40,46 @@ const EditUserPage: React.FC = () => {
     isModified,
   } = useEditProfileStore();
   const { checkAuthAndRedirect } = useAuthCheck();
+  // 從上鎖名單登入的新用戶：完成個人檔案後回到名單
+  const { pendingUnlockList, setPendingUnlockList } = useCommonStore();
+  // 用 context 的 openDrawer（useCallback，參考穩定）：effect 只在進頁時開一次，
+  // 使用者按「立即編輯」關掉後不會再打開
+  const { openDrawer } = useDrawer();
+  const isCompletingProfile = pendingUnlockList?.isCompletingProfile ?? false;
   const { mutate: editProfile } = usePutSelfInfo({
-    onSuccess: (response) => navigateTo.user(response.userCode),
+    onSuccess: (response) => {
+      if (!pendingUnlockList) {
+        navigateTo.user(response.userCode);
+        return;
+      }
+      // 保留狀態並解除 isCompletingProfile，回到名單後由名單頁開解鎖頁
+      setPendingUnlockList({
+        ...pendingUnlockList,
+        isCompletingProfile: false,
+      });
+      navigateTo.viewList(
+        pendingUnlockList.listOwnerUserCode,
+        pendingUnlockList.listID
+      );
+    },
   });
+
+  const onClose = () => {
+    if (!pendingUnlockList) {
+      navigateTo.user(me.userCode);
+      return;
+    }
+    // 不儲存：放棄解鎖流程，回到名單顯示 LockedHintDrawer
+    setPendingUnlockList(null);
+    navigateTo.viewList(
+      pendingUnlockList.listOwnerUserCode,
+      pendingUnlockList.listID
+    );
+  };
+
+  useEffect(() => {
+    if (isCompletingProfile) openDrawer(DrawerIds.COMPLETE_PROFILE_DRAWER_ID);
+  }, [isCompletingProfile, openDrawer]);
   const { openFakePage, closeFakePage } = useFakePage();
   const socialLinkTypeList = Object.values(SocialLinkType);
 
@@ -367,13 +408,14 @@ const EditUserPage: React.FC = () => {
       </div>
       <EditModeFooter
         disabled={!isModified()}
-        onClose={() => navigateTo.user(me.userCode)}
+        onClose={onClose}
         title={t`編輯個人檔案與帳號`}
         onSave={onSubmit}
       />
       {fieldConfig && (
         <EditFieldFakePageComponent {...fieldConfig} cropShape="round" />
       )}
+      <CompleteProfileDrawer />
     </>
   );
 };

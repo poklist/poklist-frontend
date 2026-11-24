@@ -10,7 +10,8 @@ export type FakePageType =
   | 'editField'
   | 'listSelector'
   | 'lockConfig'
-  | 'replyList';
+  | 'replyList'
+  | 'unlockList';
 
 export interface FakePagePayloadMap {
   editField: null;
@@ -21,6 +22,7 @@ export interface FakePagePayloadMap {
     lockMethod: ListLockMethod.PASSWORD | ListLockMethod.QUESTION;
   };
   replyList: [];
+  unlockList: null;
 }
 
 // 每個 pageType 各存一份 payload，讀取時以 key 取值即得到對應型別（不需型別斷言）

@@ -50,6 +50,31 @@ const readBody = async (
   }
 };
 
+const lockPayload = (list: MockList, viewer: string | null) => {
+  const isLockedForViewer = !!list.lockMethod && viewer !== list.ownerUserCode;
+  return {
+    method: list.lockMethod ?? 'none',
+    password:
+      isLockedForViewer && list.lockMethod === 'password'
+        ? {
+            id: `password-${list.id}`,
+            capacity: {
+              limitMode: 'limited',
+              limitCount: 10,
+              usedCount: 8,
+              remainingCount: 2,
+              isFull: false,
+            },
+            hasUsedCapacity: false,
+          }
+        : null,
+    question:
+      isLockedForViewer && list.lockMethod === 'question'
+        ? { id: `question-${list.id}`, question: 'Mock question?' }
+        : null,
+  };
+};
+
 const listPayload = (list: MockList, viewer: string | null) => ({
   id: list.id,
   title: list.title,
@@ -70,6 +95,14 @@ const listPayload = (list: MockList, viewer: string | null) => ({
     userCode: list.ownerUserCode,
     profileImage: '',
   },
+  // 只有 lockMethod 的名單上鎖（POST /creator/lists 不保存 lock）。
+  // 上鎖名單只有擁有者能看內容；mock 不做解鎖，所以其他人一律 false。
+  // BE §4：已可讀時 lock.password／question 為 null，需解鎖時才給表單要用的 ID
+  access: {
+    canViewContent: !list.lockMethod || viewer === list.ownerUserCode,
+    isOwner: viewer === list.ownerUserCode,
+  },
+  lock: lockPayload(list, viewer),
 });
 
 // 前端 axios 直接從瀏覽器打 NEXT_PUBLIC_API_BASE_URL(跨源到 :4000),
