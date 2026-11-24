@@ -1,6 +1,5 @@
-import { createResponseSchema } from '@/api/schemas/common';
+import { capacitySchema, createResponseSchema } from '@/api/schemas/common';
 import {
-  CapacityLimitMode,
   ListLockMethod,
   ListType,
   LockConfigStatus,
@@ -8,24 +7,10 @@ import {
 import { ListLockSchema, LockQuestionSchema } from '@/types/common';
 import z from 'zod';
 
-// 新的 /creator/lists API（docs/api/2026-10-17-list-lock-mock.md）。
-// BE 的 request 不接受 null 或未定義欄位（§3），所以 request schema 用 strict。
-
-// 全部 POST／PATCH 都要帶；一次使用者操作一個 key，重送同一份內容沿用原 key（§1）
-const idempotencyHeadersSchema = z.object({
-  'idempotency-key': z.string().min(1),
-});
+// 新的 /creator/lists API（docs/api/2026-11-21-integration-list.md）。
+// BE 把 null 視為省略、忽略未知欄位；前端仍用 strict，避免送出非預期的欄位。
 
 const listParamsSchema = z.object({ listID: z.string() });
-
-// §3 共用名額欄位
-const capacitySchema = z.object({
-  limitMode: z.nativeEnum(CapacityLimitMode),
-  limitCount: z.number().int().nonnegative(),
-  usedCount: z.number().int().nonnegative(),
-  remainingCount: z.number().int().nonnegative().nullable(),
-  isFull: z.boolean(),
-});
 
 // §5 建立名單
 const postRequestSchema = z
@@ -50,7 +35,6 @@ const postResponseSchema = createResponseSchema(
     externalLink: z.string(),
     categoryID: z.number(),
     type: z.nativeEnum(ListType),
-    editToken: z.string(),
     lock: z.object({ method: z.nativeEnum(ListLockMethod) }),
   })
 );
@@ -66,7 +50,6 @@ const getResponseSchema = createResponseSchema(
     categoryID: z.number(),
     type: z.nativeEnum(ListType),
     method: z.nativeEnum(ListLockMethod),
-    editToken: z.string(),
     password: z
       .object({
         id: z.string(),
@@ -118,7 +101,6 @@ const patchLockSchema = z.discriminatedUnion('method', [
 // §7 更新名單：省略的欄位沿用，空字串清空
 const patchRequestSchema = z
   .object({
-    editToken: z.string().min(1),
     title: z.string().trim().min(1).optional(),
     description: z.string().optional(),
     coverImage: z.string().optional(),
@@ -147,7 +129,6 @@ const increaseCapacityResponseSchema = createResponseSchema(
 );
 
 export const creatorListsSchema = {
-  idempotencyHeaders: idempotencyHeadersSchema,
   listParams: listParamsSchema,
   postRequest: postRequestSchema,
   postResponse: postResponseSchema,

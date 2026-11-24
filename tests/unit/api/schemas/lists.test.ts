@@ -34,6 +34,15 @@ const listResponseSample = {
       userCode: 'usera',
       profileImage: '',
     },
+    access: {
+      canViewContent: true,
+      isOwner: false,
+    },
+    lock: {
+      method: 'none',
+      password: null,
+      question: null,
+    },
   },
   offset: 0,
   limit: 3,
@@ -58,6 +67,43 @@ describe('listsSchema.getResponse', () => {
       totalElements: listResponseSample.totalElements,
     };
     expect(() => listsSchema.getResponse.parse(withoutOffset)).toThrow();
+  });
+
+  it('accepts a locked list with the password ID and capacity', () => {
+    const locked = {
+      ...listResponseSample,
+      content: {
+        ...listResponseSample.content,
+        access: { canViewContent: false, isOwner: false },
+        lock: {
+          method: 'password',
+          password: {
+            id: 'password-1',
+            capacity: {
+              limitMode: 'limited',
+              limitCount: 10,
+              usedCount: 8,
+              remainingCount: 2,
+              isFull: false,
+            },
+            hasUsedCapacity: false,
+          },
+          question: null,
+        },
+      },
+    };
+    expect(() => listsSchema.getResponse.parse(locked)).not.toThrow();
+  });
+
+  it('rejects the old string lock fields', () => {
+    const old = {
+      ...listResponseSample,
+      content: {
+        ...listResponseSample.content,
+        lock: { method: 'question', password: null, question: 'Q?' },
+      },
+    };
+    expect(() => listsSchema.getResponse.parse(old)).toThrow();
   });
 
   it('rejects a numeric id (all ids are strings)', () => {

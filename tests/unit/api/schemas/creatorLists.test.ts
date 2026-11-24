@@ -7,7 +7,6 @@ const passwordSettings = {
   categoryID: 1,
   coverImage: '',
   description: '',
-  editToken: 'mock-edit-token',
   externalLink: '',
   listID: '01K7M8T0H8D5GW9KR4N2P6C3VZ',
   method: 'password',
@@ -33,7 +32,6 @@ const questionSettings = {
   categoryID: 1,
   coverImage: '',
   description: '',
-  editToken: 'mock-edit-token',
   externalLink: '',
   listID: '01K7M8T0H8D5GW9KR4N2P6C3W3',
   method: 'question',
@@ -85,14 +83,12 @@ describe('creatorListsSchema.patchRequest (BE §7)', () => {
     expect(
       creatorListsSchema.patchRequest.safeParse({
         description: '',
-        editToken: 'mock-edit-token',
         lock: { method: 'none', resetReadPermissions: false },
         title: '更新標題',
       }).success
     ).toBe(true);
     expect(
       creatorListsSchema.patchRequest.safeParse({
-        editToken: 'mock-edit-token',
         lock: {
           method: 'question',
           question: '下一趟旅行想去哪裡？',
@@ -105,34 +101,30 @@ describe('creatorListsSchema.patchRequest (BE §7)', () => {
   it('allows keeping the original question', () => {
     expect(
       creatorListsSchema.patchRequest.safeParse({
-        editToken: 'mock-edit-token',
         lock: { method: 'question', resetReadPermissions: true },
       }).success
     ).toBe(true);
   });
 
-  it('requires editToken and resetReadPermissions with lock', () => {
+  it('requires resetReadPermissions with lock', () => {
     expect(
       creatorListsSchema.patchRequest.safeParse({ title: 't' }).success
-    ).toBe(false);
+    ).toBe(true);
     expect(
       creatorListsSchema.patchRequest.safeParse({
-        editToken: 'mock-edit-token',
         lock: { method: 'none' },
       }).success
     ).toBe(false);
   });
 
-  it('rejects null and unknown fields (BE §3)', () => {
+  it('rejects null and unknown fields', () => {
     expect(
       creatorListsSchema.patchRequest.safeParse({
-        editToken: 'mock-edit-token',
         lock: null,
       }).success
     ).toBe(false);
     expect(
       creatorListsSchema.patchRequest.safeParse({
-        editToken: 'mock-edit-token',
         ownerID: 1,
       }).success
     ).toBe(false);
@@ -145,7 +137,6 @@ describe('creatorListsSchema.patchRequest (BE §7)', () => {
           categoryID: 1,
           coverImage: '',
           description: '',
-          editToken: 'mock-edit-token',
           externalLink: '',
           id: '01K7M8T0H8D5GW9KR4N2P6C3VZ',
           lock: { method: 'none' },

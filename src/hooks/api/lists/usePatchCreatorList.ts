@@ -6,10 +6,8 @@ import {
 } from '@/api/query/creatorLists';
 import { applyUpdatedListToCaches } from '@/hooks/api/lists/applyUpdatedListToCaches';
 import listsKeys from '@/hooks/api/lists/keys';
-import { IdempotencyEntry, resolveIdempotencyKey } from '@/lib/idempotency';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorResponse } from '@ts-rest/react-query';
-import { useRef } from 'react';
 
 interface UsePatchCreatorListOptions {
   userCode: string;
@@ -22,11 +20,9 @@ interface UsePatchCreatorListOptions {
 // 新的 PATCH /creator/lists/:listId（BE §7）。快取更新與 usePutList 相同。
 export const usePatchCreatorList = (options: UsePatchCreatorListOptions) => {
   const queryClient = useQueryClient();
-  const idempotencyRef = useRef<IdempotencyEntry>();
 
   const mutation = creatorListsQuery.patch.useMutation({
     onSuccess: (response) => {
-      idempotencyRef.current = undefined;
       const data = response.body.content;
       try {
         applyUpdatedListToCaches(queryClient, options.userCode, {
@@ -52,17 +48,8 @@ export const usePatchCreatorList = (options: UsePatchCreatorListOptions) => {
     },
   });
 
-  // 重送同一份內容沿用原 Idempotency-Key；內容改變或成功後才換新 key
   const editList = (listID: string, body: PatchCreatorListRequest) => {
-    idempotencyRef.current = resolveIdempotencyKey(
-      idempotencyRef.current,
-      JSON.stringify({ listID, body })
-    );
-    mutation.mutate({
-      params: { listID },
-      body,
-      headers: { 'idempotency-key': idempotencyRef.current.key },
-    });
+    mutation.mutate({ params: { listID }, body });
   };
 
   return { ...mutation, mutate: editList };

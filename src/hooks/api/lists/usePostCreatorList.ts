@@ -5,10 +5,8 @@ import {
   PostCreatorListsResponse,
 } from '@/api/query/creatorLists';
 import { applyCreatedListToCaches } from '@/hooks/api/lists/applyCreatedListToCaches';
-import { IdempotencyEntry, resolveIdempotencyKey } from '@/lib/idempotency';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorResponse } from '@ts-rest/react-query';
-import { useRef } from 'react';
 
 interface UsePostCreatorListOptions {
   userCode: string;
@@ -21,11 +19,9 @@ interface UsePostCreatorListOptions {
 // 新的 POST /creator/lists（FEATURES.listLock 開啟時使用）。快取更新與 usePostNewList 相同。
 export const usePostCreatorList = (options: UsePostCreatorListOptions) => {
   const queryClient = useQueryClient();
-  const idempotencyRef = useRef<IdempotencyEntry>();
 
   const mutation = creatorListsQuery.post.useMutation({
     onSuccess: async (response) => {
-      idempotencyRef.current = undefined;
       const data = response.body.content;
       try {
         await applyCreatedListToCaches(queryClient, options.userCode, {
@@ -48,16 +44,8 @@ export const usePostCreatorList = (options: UsePostCreatorListOptions) => {
     },
   });
 
-  // 重送同一份內容沿用原 Idempotency-Key；內容改變或成功後才換新 key
   const createList = (body: PostCreatorListsRequest) => {
-    idempotencyRef.current = resolveIdempotencyKey(
-      idempotencyRef.current,
-      JSON.stringify(body)
-    );
-    mutation.mutate({
-      body,
-      headers: { 'idempotency-key': idempotencyRef.current.key },
-    });
+    mutation.mutate({ body });
   };
 
   return { ...mutation, mutate: createList };

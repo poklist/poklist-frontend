@@ -73,7 +73,6 @@ describe('creatorListsSchema', () => {
           categoryID: 1,
           coverImage: '',
           description: '',
-          editToken: 'mock-edit-token',
           externalLink: '',
           id: '01K7M8T0H8D5GW9KR4N2P6C3W3',
           lock: { method: 'question' },

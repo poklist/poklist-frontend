@@ -27,16 +27,15 @@ test.describe('list create (logged-in)', () => {
     // 底部主鈕（create = Next）→ 打開分類 drawer
     await page.getByTestId('edit-mode-save').click();
     const createRequest = waitForCreate(page);
-    // drawer 內送出（categoryID 預設 0 → 不送，BE 預設 1）
+    // drawer 內送出（categoryID 預設 0 → 不送，BE 預設「其他靈感」）
     await page.getByTestId('category-submit').click();
     const request = await createRequest;
     const body = bodyOf(request);
     expect(body.title).toBe('My New List');
-    // BE 不接受 null 與 categoryID 0；不上鎖時不送 lock（BE §3、§5）
+    // 不送 null 與 categoryID 0；不上鎖時不送 lock
     expect(JSON.stringify(body)).not.toContain('null');
     expect(body).not.toHaveProperty('categoryID');
     expect(body).not.toHaveProperty('lock');
-    expect(request.headers()['idempotency-key']).toBeTruthy();
     await page.waitForURL(/\/usera\/list\/new-/);
     await expect(page.getByText('My New List', { exact: true })).toBeVisible();
   });

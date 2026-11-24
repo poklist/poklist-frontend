@@ -1,4 +1,14 @@
+import { CapacityLimitMode } from '@/enums/Lists/index.enum';
 import z from 'zod';
+
+// 名額欄位（docs/api/2026-11-21-integration-list.md §3）；一般 GET 與 creator API 共用
+export const capacitySchema = z.object({
+  limitMode: z.nativeEnum(CapacityLimitMode),
+  limitCount: z.number().int().nonnegative(),
+  usedCount: z.number().int().nonnegative(),
+  remainingCount: z.number().int().nonnegative().nullable(),
+  isFull: z.boolean(),
+});
 
 export const userBriefSchema = z.object({
   id: z.number().int().nonnegative(),

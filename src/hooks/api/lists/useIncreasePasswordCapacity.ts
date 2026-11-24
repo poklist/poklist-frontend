@@ -5,10 +5,8 @@ import {
 } from '@/api/query/creatorLists';
 import listsKeys from '@/hooks/api/lists/keys';
 import { updateEntryCaches } from '@/hooks/api/utils';
-import { IdempotencyEntry, resolveIdempotencyKey } from '@/lib/idempotency';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorResponse } from '@ts-rest/react-query';
-import { useRef } from 'react';
 
 interface UseIncreasePasswordCapacityOptions {
   onSuccess?: (data: IncreaseCapacityResponse['content']) => void;
@@ -24,11 +22,9 @@ export const useIncreasePasswordCapacity = (
   options: UseIncreasePasswordCapacityOptions = {}
 ) => {
   const queryClient = useQueryClient();
-  const idempotencyRef = useRef<IdempotencyEntry>();
 
   const mutation = creatorListsQuery.increaseCapacity.useMutation({
     onSuccess: (response) => {
-      idempotencyRef.current = undefined;
       const data = response.body.content;
       // 只用回應改寫編輯設定，不 invalidate：mock 重抓會回到額滿（§8）
       updateEntryCaches<typeof creatorListsContract.getCreatorListContract>(
@@ -57,15 +53,9 @@ export const useIncreasePasswordCapacity = (
     passwordID: string,
     currentLimitCount: number
   ) => {
-    const body = { expectedLimitCount: currentLimitCount };
-    idempotencyRef.current = resolveIdempotencyKey(
-      idempotencyRef.current,
-      JSON.stringify({ listID, passwordID, body })
-    );
     mutation.mutate({
       params: { listID, passwordID },
-      body,
-      headers: { 'idempotency-key': idempotencyRef.current.key },
+      body: { expectedLimitCount: currentLimitCount },
     });
   };
 

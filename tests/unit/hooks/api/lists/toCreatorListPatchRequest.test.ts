@@ -34,7 +34,6 @@ const noneSettings: Settings = {
   categoryID: 1,
   type: ListType.PUBLIC,
   method: ListLockMethod.NONE,
-  editToken: 'mock-edit-token',
   password: null,
   question: null,
   answerSummary: { totalCount: 0, unreadCount: 0 },
@@ -116,7 +115,6 @@ describe('toCreatorListPatchRequest', () => {
   it('sends basic fields without lock when the lock is unchanged (BE §7)', () => {
     const body = toCreatorListPatchRequest(formValues, noneSettings);
     expect(sent(body)).toEqual({
-      editToken: 'mock-edit-token',
       title: '新標題',
       description: '',
       externalLink: '',

@@ -6,7 +6,7 @@ interface UseGetCreatorListOptions {
   enabled?: boolean;
 }
 
-// GET /creator/lists/:listId 的編輯設定（BE §6）。每次進入都重抓，避免用到舊的 editToken
+// GET /creator/lists/:listId 的編輯設定。每次進入都重抓，取最新的上鎖設定與名額
 export const useGetCreatorList = ({
   listID,
   enabled = true,

@@ -1,9 +1,11 @@
 import {
+  capacitySchema,
   createInfiniteResponseSchema,
   createResponseSchema,
   userBriefSchema,
 } from '@/api/schemas/common';
 import { ideaPreviewSchema } from '@/api/schemas/ideas';
+import { ListLockMethod } from '@/enums/Lists/index.enum';
 import { ListBaseSchema } from '@/types/common';
 import z from 'zod';
 
@@ -14,6 +16,25 @@ const getUserListsRequestSchema = z.object({
 });
 export const listPreviewSchema = ListBaseSchema.extend({
   id: z.string(),
+});
+
+export const listAccessSchema = z.object({
+  canViewContent: z.boolean(),
+  isOwner: z.boolean(),
+});
+
+// 讀者端的上鎖資訊（docs/api/2026-11-21-integration-list.md §4）。
+// 已可讀時 password／question 為 null；需解鎖時給 unlock 要用的 ID，不含密碼本身
+export const listLockSchema = z.object({
+  method: z.nativeEnum(ListLockMethod),
+  password: z
+    .object({
+      id: z.string(),
+      capacity: capacitySchema,
+      hasUsedCapacity: z.boolean(),
+    })
+    .nullable(),
+  question: z.object({ id: z.string(), question: z.string() }).nullable(),
 });
 
 const getUserListsResponseSchema = createResponseSchema(
@@ -35,6 +56,8 @@ const getResponseSchema = createInfiniteResponseSchema(
     ideas: ideaPreviewSchema.array(),
     ideaTotalCount: z.number().int().nonnegative(),
     owner: userBriefSchema,
+    access: listAccessSchema,
+    lock: listLockSchema,
   })
 );
 

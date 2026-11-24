@@ -31,7 +31,7 @@ const listsKeys = {
     'infiniteIdeas',
     listID,
   ],
-  // GET /creator/lists/:listId 的編輯設定（含 editToken）
+  // GET /creator/lists/:listId 的編輯設定
   editSettings: (listID: GetListsRequest['listID']) => [
     ...listsKeys.all,
     'editSettings',

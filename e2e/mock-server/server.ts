@@ -80,10 +80,7 @@ const setCorsHeaders = (req: IncomingMessage, res: ServerResponse) => {
     'Access-Control-Allow-Methods',
     'GET, POST, PUT, PATCH, DELETE, OPTIONS'
   );
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'Content-Type, Authorization, Idempotency-Key'
-  );
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 };
 
 export const createMockServer = () =>
@@ -160,7 +157,6 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
       categoryID: list.categoryID,
       type: list.type,
       method: 'none',
-      editToken: 'mock-edit-token',
       password: list.hasLockHistory
         ? {
             id: 'password-1',
@@ -181,14 +177,11 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
   }
 
   // --- POST /creator/lists（新 API；FEATURES.listLock 開啟時使用）---
-  // 依 docs/api/2026-10-17-list-lock-mock.md §1、§3、§5：缺 Idempotency-Key、null 或未定義欄位回 400。
+  // BE（docs/api/2026-11-21-integration-list.md §1）會忽略 null 與未知欄位；mock 刻意回 400，
+  // 用來確認前端不會送出這兩種值。
   // 與 BE mock 不同，這裡真的把名單存進 state，讓建立後導向的名單頁可以顯示。
   if (path === '/creator/lists' && method === 'POST') {
     if (!viewer) return fail(res, 401);
-    const idempotencyKey = req.headers['idempotency-key'];
-    if (typeof idempotencyKey !== 'string' || idempotencyKey === '') {
-      return fail(res, 400);
-    }
     const body = await readBody(req);
     const allowed = [
       'title',
@@ -227,7 +220,6 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
     const lock = body.lock as { method?: string } | undefined;
     return ok(res, {
       ...list,
-      editToken: 'mock-edit-token',
       lock: { method: lock?.method ?? 'none' },
     });
   }

@@ -27,8 +27,8 @@ export const hasLockHistory = (settings: CreatorListSettings): boolean =>
 const questionOf = (lock: ListLock) =>
   lock.method === ListLockMethod.QUESTION ? lock.question.trim() : undefined;
 
-// 表單值 → PATCH /creator/lists/:listId 的 body（§7）。基本欄位全送；BE 不接受 null、
-// categoryID 要大於 0，這兩種不送＝沿用。
+// 表單值 → PATCH /creator/lists/:listId 的 body（§7）。基本欄位全送；
+// coverImage 為 null、categoryID 為 0 時不送＝沿用。
 // lock 在方法改變、題目改變，或選了重置資格時送，送時附 resetReadPermissions。
 // question 只在題目改變時放；沒變就省略，BE 會沿用原題
 export const toCreatorListPatchRequest = (
@@ -45,7 +45,6 @@ export const toCreatorListPatchRequest = (
     resetReadPermissions;
 
   return {
-    editToken: original.editToken,
     title: values.title.trim(),
     description: values.description,
     coverImage: values.coverImage ?? undefined,
