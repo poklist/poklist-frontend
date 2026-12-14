@@ -1,5 +1,5 @@
 import { creatorListsSchema } from '@/api/schemas';
-import { AppRoute } from '@ts-rest/core';
+import { AppRoute, ContractNoBody } from '@ts-rest/core';
 
 const postCreatorListsContract = {
   method: 'POST',
@@ -35,9 +35,40 @@ const postIncreaseCapacityContract = {
   summary: 'increase password capacity of LIST by 10 (new API)',
 } satisfies AppRoute;
 
+const getQuestionsContract = {
+  method: 'GET',
+  path: '/creator/lists/:listID/questions',
+  pathParams: creatorListsSchema.listParams,
+  query: creatorListsSchema.paginationQuery,
+  responses: { 200: creatorListsSchema.getQuestionsResponse },
+  summary: 'question history of LIST (new API)',
+} satisfies AppRoute;
+
+const getAnswersContract = {
+  method: 'GET',
+  path: '/creator/lists/:listID/questions/:questionID/answers',
+  pathParams: creatorListsSchema.questionParams,
+  query: creatorListsSchema.paginationQuery,
+  responses: { 200: creatorListsSchema.getAnswersResponse },
+  summary: 'answers of a question; GET does not mark them read (new API)',
+} satisfies AppRoute;
+
+// BE 要求不送 body
+const postMarkAnswersReadContract = {
+  method: 'POST',
+  path: '/creator/lists/:listID/questions/:questionID/answers/read',
+  pathParams: creatorListsSchema.questionParams,
+  body: ContractNoBody,
+  responses: { 200: creatorListsSchema.markAnswersReadResponse },
+  summary: 'mark all answers of a question as read (new API)',
+} satisfies AppRoute;
+
 export const creatorListsContract = {
   postCreatorListsContract,
   getCreatorListContract,
   patchCreatorListContract,
   postIncreaseCapacityContract,
+  getQuestionsContract,
+  getAnswersContract,
+  postMarkAnswersReadContract,
 } satisfies Record<string, AppRoute>;

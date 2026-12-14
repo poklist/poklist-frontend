@@ -10,6 +10,9 @@ const creatorListsApi = initContract().router({
   get: creatorListsContract.getCreatorListContract,
   patch: creatorListsContract.patchCreatorListContract,
   increaseCapacity: creatorListsContract.postIncreaseCapacityContract,
+  getQuestions: creatorListsContract.getQuestionsContract,
+  getAnswers: creatorListsContract.getAnswersContract,
+  markAnswersRead: creatorListsContract.postMarkAnswersReadContract,
 });
 
 export type PostCreatorListsRequest = z.input<
@@ -34,6 +37,22 @@ export type PatchCreatorListResponse = z.infer<
 
 export type IncreaseCapacityResponse = z.infer<
   typeof creatorListsSchema.increaseCapacityResponse
+>;
+
+export type PaginationQuery = z.input<
+  typeof creatorListsSchema.paginationQuery
+>;
+
+export type GetQuestionsResponse = z.infer<
+  typeof creatorListsSchema.getQuestionsResponse
+>;
+
+export type GetAnswersResponse = z.infer<
+  typeof creatorListsSchema.getAnswersResponse
+>;
+
+export type MarkAnswersReadResponse = z.infer<
+  typeof creatorListsSchema.markAnswersReadResponse
 >;
 
 export const creatorListsQuery = initQueryClient(creatorListsApi, {

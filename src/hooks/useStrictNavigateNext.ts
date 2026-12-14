@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorPageReason } from '@/constants/routes';
 import { useAuthWrapper } from '@/hooks/useAuth';
 import { migrateUserRoute } from '@/lib/routeMigration';
 import useCommonStore from '@/stores/useCommonStore';
@@ -40,7 +41,10 @@ const useStrictNavigationNext = () => {
     discovery: () => atNavigate(() => router.push('/discovery')),
     official: () => atNavigate(() => router.push('/official')),
     settings: () => atNavigate(() => router.push('/settings')),
-    error: () => atNavigate(() => router.push('/error')),
+    error: (reason?: ErrorPageReason) =>
+      atNavigate(() =>
+        router.push(reason ? `/error?reason=${reason}` : '/error')
+      ),
     goToMobile: () => atNavigate(() => router.push('/goToMobile')),
 
     // 用戶相關路由，移除@前綴

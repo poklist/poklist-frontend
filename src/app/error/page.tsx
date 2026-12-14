@@ -3,8 +3,22 @@
 import { TileBackground } from '@/app/user/_components/TileBackground';
 import Header from '@/components/Header';
 import { LanguageProvider } from '@/components/Language';
+import { ErrorPageReason } from '@/constants/routes';
 import { Trans } from '@lingui/macro';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
+
+// 文案依 `?reason=` 決定。這頁是靜態頁，page 的 searchParams prop 在 build 時就固定為空，
+// 所以改在 client 讀 useSearchParams（需包 Suspense，預渲染時先顯示空白）
+const ErrorMessage = () => {
+  const reason = useSearchParams()?.get('reason');
+  return reason === ErrorPageReason.DELETED_USER ? (
+    <Trans>此個人檔案可能已不存在或連結有誤</Trans>
+  ) : (
+    <Trans>哎呀！網頁又在耍脾氣啦！</Trans>
+  );
+};
 
 export default function ErrorPage() {
   return (
@@ -25,7 +39,9 @@ export default function ErrorPage() {
               priority
             />
             <h2 className="text-center text-h2 font-bold text-black-text-01">
-              <Trans>哎呀！網頁又在耍脾氣啦！</Trans>
+              <Suspense fallback={null}>
+                <ErrorMessage />
+              </Suspense>
             </h2>
           </div>
         </div>

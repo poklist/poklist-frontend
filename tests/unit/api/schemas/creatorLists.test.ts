@@ -181,3 +181,101 @@ describe('creatorListsSchema increase capacity (BE §8)', () => {
     ).toBe(true);
   });
 });
+
+// docs/api/2026-11-21-integration-list.md 的題目／回答範例
+describe('creatorListsSchema questions and answers', () => {
+  const page = (content: unknown) => ({
+    code: '200',
+    message: 'Success',
+    content,
+    offset: 0,
+    limit: 20,
+    totalElements: Array.isArray(content) ? content.length : 0,
+  });
+
+  it('parses the documented question history', () => {
+    expect(
+      creatorListsSchema.getQuestionsResponse.safeParse(
+        page([
+          {
+            id: '01M6RWNTZQWN3TJDPYGQJKBM07',
+            status: 'active',
+            question: '你最推薦哪一家咖啡店？',
+            answerCount: 1,
+            createdAt: '2026-11-21T02:00:00Z',
+          },
+        ])
+      ).success
+    ).toBe(true);
+  });
+
+  it('accepts an empty page', () => {
+    expect(
+      creatorListsSchema.getQuestionsResponse.safeParse(page([])).success
+    ).toBe(true);
+  });
+
+  it('parses the documented answers, including a deleted user', () => {
+    const answer = {
+      id: '01M6RXNTZQWN3TJDPYGQJKBM08',
+      answer: '路易莎',
+      user: {
+        id: 101,
+        displayName: '範例讀者',
+        userCode: 'user_example',
+        profileImage: '',
+        isFollowing: false,
+      },
+      createdAt: '2026-11-21T02:30:00Z',
+    };
+    const deleted = {
+      ...answer,
+      id: 'answer-2',
+      user: {
+        id: 102,
+        displayName: '已刪除會員',
+        userCode: '',
+        profileImage: '',
+        isFollowing: false,
+      },
+    };
+    expect(
+      creatorListsSchema.getAnswersResponse.safeParse(page([answer, deleted]))
+        .success
+    ).toBe(true);
+  });
+
+  it('requires paging fields on list responses', () => {
+    expect(
+      creatorListsSchema.getAnswersResponse.safeParse({
+        code: '200',
+        message: 'Success',
+        content: [],
+      }).success
+    ).toBe(false);
+  });
+
+  it('limits limit to 1～100', () => {
+    const parse = (limit: number) =>
+      creatorListsSchema.paginationQuery.safeParse({ offset: 0, limit })
+        .success;
+    expect(parse(1)).toBe(true);
+    expect(parse(100)).toBe(true);
+    expect(parse(0)).toBe(false);
+    expect(parse(101)).toBe(false);
+  });
+
+  it('parses the documented mark-read response', () => {
+    expect(
+      creatorListsSchema.markAnswersReadResponse.safeParse({
+        code: '200',
+        message: 'Success',
+        content: {
+          listID: '01M6RWSXSWKACMFMCCY7PZNP08',
+          questionID: '01M6RWNTZQWN3TJDPYGQJKBM07',
+          markedAt: '2026-11-21T03:00:00Z',
+        },
+      }).success
+    ).toBe(true);
+  });
+});

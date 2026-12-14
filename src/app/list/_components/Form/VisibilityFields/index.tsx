@@ -1,3 +1,4 @@
+import { GetCreatorListResponse } from '@/api/query/creatorLists';
 import LockConfigFakePage from '@/app/list/_components/Form/VisibilityFields/LockConfigFakePage';
 import EditLockTypeDrawer from '@/app/list/_components/Form/VisibilityFields/LockConfigFakePage/EditLockTypeDrawer';
 import ReplyListFakePage from '@/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/ReplyListFakePage';
@@ -30,6 +31,9 @@ import z from 'zod';
 
 interface VisibilityFieldProps {
   isEdit: boolean;
+  listID: string;
+  passwordItem: GetCreatorListResponse['content']['password'];
+  answerSummary: GetCreatorListResponse['content']['answerSummary'];
   hasLockHistory: boolean;
   control: Control<z.infer<typeof ListFormSchema>>;
   onChange: (checked: boolean) => void;
@@ -37,6 +41,9 @@ interface VisibilityFieldProps {
 
 const VisibilityFields: React.FC<VisibilityFieldProps> = ({
   isEdit,
+  listID,
+  passwordItem,
+  answerSummary,
   hasLockHistory,
   control,
   onChange,
@@ -99,15 +106,10 @@ const VisibilityFields: React.FC<VisibilityFieldProps> = ({
   };
 
   const onConfirmTurnOffLock = () => {
+    closeFakePage('lockConfig');
     lockField.onChange({ method: ListLockMethod.NONE });
     closeTurnOffDrawer();
   };
-
-  const unlocked = 19;
-  const limit = 20;
-
-  const count = isEdit ? 23 : 0;
-  const unread = isEdit ? 2 : 0;
 
   const onConfirmReset = (resetReadPermissions: boolean) => {
     resetReadPermissionsField.onChange(resetReadPermissions);
@@ -175,11 +177,14 @@ const VisibilityFields: React.FC<VisibilityFieldProps> = ({
                   <Trans>讀者必須解鎖，才能查看完整名單</Trans>
                 </div>
                 {isLocked && (
-                  <div className="mt-1 flex flex-col gap-2 rounded-2xl border border-black-text-01 bg-yellow-bright-01 p-4">
+                  <div
+                    onClick={(event) => event.preventDefault()}
+                    className="mt-1 flex flex-col gap-2 rounded-2xl border border-black-text-01 bg-yellow-bright-01 p-4"
+                  >
                     <div className="flex items-center gap-2 text-t1 font-semibold">
                       {lockField.value.method === ListLockMethod.PASSWORD ? (
                         <div className="flex items-center gap-2.5">
-                          <IconKey width={21} height={21} />{' '}
+                          <IconKey width={21} height={21} />
                           <Trans>密碼解鎖</Trans>
                         </div>
                       ) : (
@@ -195,17 +200,23 @@ const VisibilityFields: React.FC<VisibilityFieldProps> = ({
                         {lockField.value.method === ListLockMethod.PASSWORD ? (
                           <>
                             <Trans>
-                              {unlocked}/{limit} 人已解鎖
+                              {passwordItem?.capacity.usedCount ?? '0'}/
+                              {passwordItem?.capacity.limitCount ?? '10'}{' '}
+                              人已解鎖
                             </Trans>
                             <div className="">
-                              <Trans>剩餘 {limit - unlocked} 個名額</Trans>
+                              <Trans>
+                                剩餘{' '}
+                                {passwordItem?.capacity.remainingCount ?? '10'}{' '}
+                                個名額
+                              </Trans>
                             </div>
                           </>
                         ) : (
                           <>
-                            <Trans>共 {count} 則回覆</Trans>
+                            <Trans>共 {answerSummary.totalCount} 則回覆</Trans>
                             <div className="">
-                              <Trans>{unread} 則未讀</Trans>
+                              <Trans>{answerSummary.unreadCount} 則未讀</Trans>
                             </div>
                           </>
                         )}
@@ -214,6 +225,7 @@ const VisibilityFields: React.FC<VisibilityFieldProps> = ({
                         onClick={() =>
                           openFakePage('lockConfig', { lockMethod })
                         }
+                        data-testid="lock-config-edit"
                         variant={ButtonVariant.BLACK}
                         size={ButtonSize.H40}
                         shape={ButtonShape.ROUNDED_8PX}
@@ -250,20 +262,24 @@ const VisibilityFields: React.FC<VisibilityFieldProps> = ({
           </RadioGroup>
         )}
       />
-      <div className="my-2 h-px border-b border-note-gray-06" />
-      <div
-        data-testid="list-visibility-summary"
-        className="flex justify-center text-black-text-01 transition-all"
-      >
-        {type === ListType.PRIVATE ? (
-          <div className="flex items-center gap-1">
-            <IconPrivateEye className="h-4" />
-            <Trans>隱藏名單 只有你能瀏覽</Trans>
+      {!isEdit && (
+        <>
+          <div className="my-2 h-px border-b border-note-gray-06" />
+          <div
+            data-testid="list-visibility-summary"
+            className="flex justify-center text-black-text-01 transition-all"
+          >
+            {type === ListType.PRIVATE ? (
+              <div className="flex items-center gap-1">
+                <IconPrivateEye className="h-4" />
+                <Trans>隱藏名單 只有你能瀏覽</Trans>
+              </div>
+            ) : (
+              <Trans>公開名單 所有人都可瀏覽</Trans>
+            )}
           </div>
-        ) : (
-          <Trans>公開名單 所有人都可瀏覽</Trans>
-        )}
-      </div>
+        </>
+      )}
       <LockTypeDrawer />
       {hasLockHistory && <EditLockTypeDrawer onConfirmReset={onConfirmReset} />}
       <TurnOffLockDrawer
@@ -276,11 +292,15 @@ const VisibilityFields: React.FC<VisibilityFieldProps> = ({
       />
       <LockConfigFakePage
         isEdit={isEdit}
+        listID={listID}
+        passwordItem={passwordItem}
+        answerSummary={answerSummary}
         hasLockHistory={hasLockHistory}
         lock={lockField.value}
         onDone={lockField.onChange}
       />
-      <ReplyListFakePage />
+      {/* 建立時 listID 是空字串，不查 API，列表顯示 0 則回覆 */}
+      <ReplyListFakePage listID={listID} />
     </div>
   );
 };
