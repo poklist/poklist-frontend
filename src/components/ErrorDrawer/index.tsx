@@ -36,8 +36,15 @@ export const ErrorDrawer: React.FC = () => {
     <DrawerComponent
       drawerId={DrawerIds.ERROR_DRAWER_ID}
       isShowClose={true}
-      header={errorDrawerMessage.title}
-      subHeader={errorDrawerMessage.content}
+      header={
+        <span data-testid="error-drawer">{errorDrawerMessage.title}</span>
+      }
+      // 內文的 \n 要換行
+      subHeader={
+        <span className="whitespace-pre-line">
+          {errorDrawerMessage.content}
+        </span>
+      }
       // 提供自定義的關閉處理函數
       onClose={handleClose}
     />

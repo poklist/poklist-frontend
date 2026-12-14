@@ -63,7 +63,9 @@ instance.interceptors.response.use(
       process.env.NODE_ENV !== 'production' &&
       error.name === 'CanceledError'
     ) {
-      console.warn('Request cancelled: ', error.message);
+      console.warn(
+        `Request cancelled: ${error.config?.method?.toLocaleUpperCase()} ${error.config?.url}`
+      );
     }
     if (axios.isCancel(error)) {
       if (error.config?.isDebug) {

@@ -23,7 +23,16 @@ export interface MockList {
   updatedAt: string;
   ownerUserCode: string;
   ideas: MockIdea[];
+  // 上鎖後又解除：GET /creator/lists/:id 仍回舊的密碼設定
+  hasLockHistory?: boolean;
+  // 上鎖中（GET /lists/:id 的 lock.method）；非擁有者 access.canViewContent 為 false
+  lockMethod?: 'password' | 'question';
+  // 已用 POST /lists/:id/unlock 解鎖的讀者
+  unlockedBy?: Set<string>;
 }
+
+// 上鎖名單的 mock 密碼（POST /lists/:id/unlock）
+export const MOCK_LIST_PASSWORD = 'mock-password';
 
 export interface MockUser {
   id: number;
@@ -88,6 +97,7 @@ const buildInitialState = (): MockState => {
     updatedAt: '2026-07-01T00:00:00.000Z',
     ownerUserCode: 'usera',
     ideas: makeIdeas('100', 41),
+    hasLockHistory: true,
   });
   lists.set('101', {
     id: '101',
@@ -120,6 +130,42 @@ const buildInitialState = (): MockState => {
     updatedAt: '2026-07-01T00:00:00.000Z',
     ownerUserCode: 'userb',
     ideas: makeIdeas('102', 2),
+  });
+  // userb 的密碼上鎖名單：上鎖名單的登入／解鎖提示流程
+  lists.set('103', {
+    id: '103',
+    title: 'User B Locked List',
+    description: "User B's locked list",
+    coverImage: '',
+    externalLink: '',
+    categoryID: 1,
+    type: 1,
+    likeCount: 0,
+    likedBy: new Set<string>(),
+    createdAt: '2026-07-01T00:00:00.000Z',
+    updatedAt: '2026-07-01T00:00:00.000Z',
+    ownerUserCode: 'userb',
+    ideas: makeIdeas('103', 2),
+    lockMethod: 'password',
+    unlockedBy: new Set<string>(),
+  });
+  // usera 自己的問答上鎖名單：擁有者看自己的上鎖名單，不應出現上鎖提示
+  lists.set('104', {
+    id: '104',
+    title: 'User A Locked List',
+    description: "User A's locked list",
+    coverImage: '',
+    externalLink: '',
+    categoryID: 1,
+    type: 1,
+    likeCount: 0,
+    likedBy: new Set<string>(),
+    createdAt: '2026-07-01T00:00:00.000Z',
+    updatedAt: '2026-07-01T00:00:00.000Z',
+    ownerUserCode: 'usera',
+    ideas: makeIdeas('104', 2),
+    lockMethod: 'question',
+    unlockedBy: new Set<string>(),
   });
 
   return { users, lists };

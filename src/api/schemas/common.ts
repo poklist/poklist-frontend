@@ -1,10 +1,21 @@
+import { CapacityLimitMode } from '@/enums/Lists/index.enum';
 import z from 'zod';
+
+// 名額欄位（docs/api/2026-11-21-integration-list.md §3）；一般 GET 與 creator API 共用
+export const capacitySchema = z.object({
+  limitMode: z.nativeEnum(CapacityLimitMode),
+  limitCount: z.number().int().nonnegative(),
+  usedCount: z.number().int().nonnegative(),
+  remainingCount: z.number().int().nonnegative().nullable(),
+  isFull: z.boolean(),
+});
 
 export const userBriefSchema = z.object({
   id: z.number().int().nonnegative(),
   displayName: z.string(),
   userCode: z.string(),
-  profileImage: z.string().base64().or(z.literal('')), // FUTURE: base64 check
+  // 實際回應是 data URL（data:image/png;base64,...）或空字串，不是純 base64
+  profileImage: z.string(),
 });
 
 export const socialLinkSchema = z.object({

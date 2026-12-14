@@ -1,5 +1,7 @@
 'use client';
 
+import CompleteProfileDrawer from '@/app/user/_components/CompleteProfileDrawer';
+import { useDrawer } from '@/components/Drawer/useDrawer';
 import { EditFieldFakePageComponent } from '@/components/FakePage/EditFieldFakePage';
 import { useFakePage } from '@/components/FakePage/useFakePage';
 import EditModeFooter from '@/components/Footer/EditModeFooter';
@@ -7,6 +9,7 @@ import BackToUserHeader from '@/components/Header/BackToUserHeader';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { IconCamera } from '@/components/ui/icons/CameraIcon';
 import LinkIconWrapper from '@/components/ui/wrappers/LinkIconWrapper';
+import { DrawerIds } from '@/constants/Drawer';
 import { socialLinkStarterMap } from '@/constants/User';
 import { EditFieldVariant, FieldType } from '@/enums/EditField/index.enum';
 import { SocialLinkType } from '@/enums/index.enum';
@@ -15,6 +18,7 @@ import { useAuthCheck } from '@/hooks/useAuth';
 import useStrictNavigateNext from '@/hooks/useStrictNavigateNext';
 import { extractUsernameFromUrl, urlPreview } from '@/lib/utils';
 import { validateUserCode } from '@/lib/validator';
+import useCommonStore from '@/stores/useCommonStore';
 import useEditProfileStore from '@/stores/useEditProfileStore';
 import useUserStore from '@/stores/useUserStore';
 import { IEditFieldConfig } from '@/types/EditField/index.d';
@@ -36,17 +40,54 @@ const EditUserPage: React.FC = () => {
     isModified,
   } = useEditProfileStore();
   const { checkAuthAndRedirect } = useAuthCheck();
+  // 從上鎖名單登入的新用戶：完成個人檔案後回到名單
+  const { pendingUnlockList, setPendingUnlockList } = useCommonStore();
+  // 用 context 的 openDrawer（useCallback，參考穩定）：effect 只在進頁時開一次，
+  // 使用者按「立即編輯」關掉後不會再打開
+  const { openDrawer } = useDrawer();
+  const isCompletingProfile = pendingUnlockList?.isCompletingProfile ?? false;
   const { mutate: editProfile } = usePutSelfInfo({
-    onSuccess: (response) => navigateTo.user(response.userCode),
+    onSuccess: (response) => {
+      if (!pendingUnlockList) {
+        navigateTo.user(response.userCode);
+        return;
+      }
+      // 保留狀態並解除 isCompletingProfile，回到名單後由名單頁開解鎖頁
+      setPendingUnlockList({
+        ...pendingUnlockList,
+        isCompletingProfile: false,
+      });
+      navigateTo.viewList(
+        pendingUnlockList.listOwnerUserCode,
+        pendingUnlockList.listID
+      );
+    },
   });
+
+  const onClose = () => {
+    if (!pendingUnlockList) {
+      navigateTo.user(me.userCode);
+      return;
+    }
+    // 不儲存：放棄解鎖流程，回到名單顯示 LockedHintDrawer
+    setPendingUnlockList(null);
+    navigateTo.viewList(
+      pendingUnlockList.listOwnerUserCode,
+      pendingUnlockList.listID
+    );
+  };
+
+  useEffect(() => {
+    if (isCompletingProfile) openDrawer(DrawerIds.COMPLETE_PROFILE_DRAWER_ID);
+  }, [isCompletingProfile, openDrawer]);
   const { openFakePage, closeFakePage } = useFakePage();
   const socialLinkTypeList = Object.values(SocialLinkType);
 
   const fieldConfigMap: Record<FieldType | SocialLinkType, IEditFieldConfig> = {
     [FieldType.DISPLAY_NAME]: {
-      fieldName: t`Name`,
+      fieldName: t`姓名`,
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Enter your name here`,
+      placeholder: t`輸入你的姓名`,
       characterLimit: 20,
       editingFieldValue: newUserInfo.displayName,
       allowEmpty: false,
@@ -59,9 +100,9 @@ const EditUserPage: React.FC = () => {
       },
     },
     [FieldType.USER_CODE]: {
-      fieldName: t`Username`,
+      fieldName: t`用戶帳號`,
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Enter your username here`,
+      placeholder: t`輸入你的用戶帳號`,
       characterLimit: 30,
       editingFieldValue: newUserInfo.userCode,
       allowEmpty: false,
@@ -75,9 +116,9 @@ const EditUserPage: React.FC = () => {
       },
     },
     [FieldType.BIO]: {
-      fieldName: t`Bio`,
+      fieldName: t`個人自介`,
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Enter your bio here`,
+      placeholder: t`輸入你的個人自介`,
       characterLimit: 250,
       editingFieldValue: newUserInfo.bio,
       onFieldValueSet: (value: string | undefined) => {
@@ -89,7 +130,7 @@ const EditUserPage: React.FC = () => {
       },
     },
     [FieldType.PROFILE_IMAGE]: {
-      fieldName: t`Profile Image`,
+      fieldName: t`個人檔案頭貼`,
       variant: EditFieldVariant.IMAGE,
       onFieldValueSet: (value: string | undefined) => {
         if (value !== undefined) {
@@ -100,9 +141,9 @@ const EditUserPage: React.FC = () => {
       },
     },
     [SocialLinkType.CUSTOMIZED]: {
-      fieldName: t`Customized Link`,
+      fieldName: t`自訂連結`,
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Add URL`,
+      placeholder: t`輸入網址`,
       editingFieldValue: newUserInfo.socialLinks?.[SocialLinkType.CUSTOMIZED],
       onFieldValueSet: (value: string | undefined) => {
         if (value !== undefined) {
@@ -115,7 +156,7 @@ const EditUserPage: React.FC = () => {
     [SocialLinkType.INSTAGRAM]: {
       fieldName: 'Instagram',
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Add account`,
+      placeholder: t`輸入帳號`,
       editingFieldValue: extractUsernameFromUrl(
         SocialLinkType.INSTAGRAM,
         newUserInfo.socialLinks?.[SocialLinkType.INSTAGRAM]
@@ -139,7 +180,7 @@ const EditUserPage: React.FC = () => {
     [SocialLinkType.YOUTUBE]: {
       fieldName: 'YouTube',
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Add account`,
+      placeholder: t`輸入帳號`,
       editingFieldValue: extractUsernameFromUrl(
         SocialLinkType.YOUTUBE,
         newUserInfo.socialLinks?.[SocialLinkType.YOUTUBE]
@@ -163,7 +204,7 @@ const EditUserPage: React.FC = () => {
     [SocialLinkType.TIKTOK]: {
       fieldName: 'TikTok',
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Add account`,
+      placeholder: t`輸入帳號`,
       editingFieldValue: extractUsernameFromUrl(
         SocialLinkType.TIKTOK,
         newUserInfo.socialLinks?.[SocialLinkType.TIKTOK]
@@ -187,7 +228,7 @@ const EditUserPage: React.FC = () => {
     [SocialLinkType.THREADS]: {
       fieldName: 'Threads',
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Add account`,
+      placeholder: t`輸入帳號`,
       editingFieldValue: extractUsernameFromUrl(
         SocialLinkType.THREADS,
         newUserInfo.socialLinks?.[SocialLinkType.THREADS]
@@ -211,7 +252,7 @@ const EditUserPage: React.FC = () => {
     [SocialLinkType.LINKEDIN]: {
       fieldName: 'LinkedIn',
       variant: EditFieldVariant.TEXT,
-      placeholder: t`Add account`,
+      placeholder: t`輸入帳號`,
       editingFieldValue: extractUsernameFromUrl(
         SocialLinkType.LINKEDIN,
         newUserInfo.socialLinks?.[SocialLinkType.LINKEDIN]
@@ -249,7 +290,7 @@ const EditUserPage: React.FC = () => {
     setNewUserInfo(me);
     checkAuthAndRedirect();
     return () => {
-      closeFakePage();
+      closeFakePage('editField');
       resetNewUserInfo();
     };
   }, [me]);
@@ -272,7 +313,7 @@ const EditUserPage: React.FC = () => {
       <div id="info-section" className="px-4 pt-10">
         <div className="py-2">
           <h2 className="text-t1 font-semibold">
-            <Trans>Profile</Trans>
+            <Trans>個人檔案</Trans>
           </h2>
         </div>
         <div
@@ -280,7 +321,7 @@ const EditUserPage: React.FC = () => {
           onClick={() => onOpenFakePage(FieldType.DISPLAY_NAME)}
         >
           <p>
-            <Trans>Name</Trans>
+            <Trans>姓名</Trans>
           </p>
           <>
             {newUserInfo.displayName ? (
@@ -299,7 +340,7 @@ const EditUserPage: React.FC = () => {
           onClick={() => onOpenFakePage(FieldType.USER_CODE)}
         >
           <p>
-            <Trans>Username</Trans>
+            <Trans>用戶帳號</Trans>
           </p>
           <>
             {newUserInfo.userCode ? (
@@ -318,7 +359,7 @@ const EditUserPage: React.FC = () => {
           onClick={() => onOpenFakePage(FieldType.BIO)}
         >
           <p>
-            <Trans>Bio</Trans>
+            <Trans>個人自介</Trans>
           </p>
           <>
             {newUserInfo.bio ? (
@@ -336,7 +377,7 @@ const EditUserPage: React.FC = () => {
       <div id="links-section" className="px-4 pb-20 pt-10">
         <div className="py-2">
           <h2 className="text-t1 font-semibold">
-            <Trans context="title">Links</Trans>
+            <Trans context="title">連結</Trans>
           </h2>
         </div>
         {socialLinkTypeList.map((linkType: SocialLinkType) => {
@@ -367,13 +408,14 @@ const EditUserPage: React.FC = () => {
       </div>
       <EditModeFooter
         disabled={!isModified()}
-        onClose={() => navigateTo.user(me.userCode)}
-        title={t`Edit profile and account`}
+        onClose={onClose}
+        title={t`編輯個人檔案與帳號`}
         onSave={onSubmit}
       />
       {fieldConfig && (
         <EditFieldFakePageComponent {...fieldConfig} cropShape="round" />
       )}
+      <CompleteProfileDrawer />
     </>
   );
 };

@@ -1,5 +1,10 @@
-import { DESC_MAX_LENGTH, TITLE_MAX_LENGTH } from '@/constants/form';
-import { ListType } from '@/enums/Lists/index.enum';
+import {
+  DESC_MAX_LENGTH,
+  LOCK_ANSWER_MAX_LENGTH,
+  LOCK_QUESTION_MAX_LENGTH,
+  TITLE_MAX_LENGTH,
+} from '@/constants/form';
+import { ListLockMethod, ListType } from '@/enums/Lists/index.enum';
 import { MessageType } from '@/enums/Style/index.enum';
 import z from 'zod';
 
@@ -46,7 +51,43 @@ export const IdeaFormSchema = z.object({
   // .transform((val) => (val === '' ? null : val));
 });
 
-export const ListFormSchema = IdeaFormSchema.extend({
+// 舊 /lists API 與 idea/create/list 使用；不含 lock
+export const ListBaseSchema = IdeaFormSchema.extend({
   categoryID: z.number().nonnegative(),
   type: z.nativeEnum(ListType),
+});
+
+// 去首尾空白後 1～60 個 Unicode code point（BE §5、§7）
+export const LockQuestionSchema = z
+  .string()
+  .trim()
+  .refine((question) => {
+    const length = [...question].length;
+    return length >= 1 && length <= LOCK_QUESTION_MAX_LENGTH;
+  });
+
+// 讀者解鎖的回答：去首尾空白後 1～350 個 Unicode code point（docs/api/2026-11-21-integration-list.md §4）
+export const LockAnswerSchema = z
+  .string()
+  .trim()
+  .refine((answer) => {
+    const length = [...answer].length;
+    return length >= 1 && length <= LOCK_ANSWER_MAX_LENGTH;
+  });
+
+// 規則依 docs/api/2026-10-17-list-lock-mock.md §5
+export const ListLockSchema = z.discriminatedUnion('method', [
+  z.object({ method: z.literal(ListLockMethod.NONE) }),
+  z.object({ method: z.literal(ListLockMethod.PASSWORD) }),
+  z.object({
+    method: z.literal(ListLockMethod.QUESTION),
+    question: LockQuestionSchema,
+  }),
+]);
+
+// list Form 使用；default 讓沒有 lock / resetReadPermissions 的舊草稿仍可讀取。
+// resetReadPermissions 只給編輯的 PATCH 用（BE §7）：false 保留已解鎖的讀者、true 重置
+export const ListFormSchema = ListBaseSchema.extend({
+  lock: ListLockSchema.default({ method: ListLockMethod.NONE }),
+  resetReadPermissions: z.boolean().default(false),
 });

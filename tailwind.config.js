@@ -30,6 +30,7 @@ module.exports = {
         'black-icon-02': '#484848',
         'black-gray-03': '#828282',
         'black-tint-04': '#C4C2C2',
+        'black-05': '#454545',
         white: '#fff',
         'yellow-bright-01': '#F2FF00',
         'green-bright-01': '#89F3E7',
@@ -39,7 +40,11 @@ module.exports = {
         'gray-sub-04': '#F8F7F4',
         'gray-note-05': '#F6F6F6',
         'note-gray-06': '#E8E8E8',
+        'gray-primary-07': '#D2D5DA',
+        'gray-08': '#E5E6EB',
+        'gray-09': '#ABABAA',
         'red-warning-01': '#EB6052',
+        'smart-purple': '#3EBCB0',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -89,6 +94,14 @@ module.exports = {
           from: { height: 'var(--radix-accordion-content-height)' },
           to: { height: '0' },
         },
+        'collapsible-down': {
+          from: { height: '0' },
+          to: { height: 'var(--radix-collapsible-content-height)' },
+        },
+        'collapsible-up': {
+          from: { height: 'var(--radix-collapsible-content-height)' },
+          to: { height: '0' },
+        },
         'swipe-down': {
           from: { transform: 'translateY(-100px)' },
           to: { transform: 'translateY(var(--radix-toast-swipe-end-y))' },
@@ -101,6 +114,8 @@ module.exports = {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'collapsible-down': 'collapsible-down 0.2s ease-out',
+        'collapsible-up': 'collapsible-up 0.2s ease-out',
         'show-mask': 'enter-from ease-in-out both',
         'hide-mask': 'leave-to ease-in-out both',
         'swipe-down': 'swipe-down 0.5s ease-in-out',

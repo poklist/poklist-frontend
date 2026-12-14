@@ -1,6 +1,6 @@
 import { listsContract } from '@/api/contracts';
 import { axiosFetcher } from '@/api/fetcher';
-import { listsSchema } from '@/api/schemas';
+import { listAccessSchema, listLockSchema, listsSchema } from '@/api/schemas';
 import { initContract } from '@ts-rest/core';
 import { initQueryClient } from '@ts-rest/react-query';
 import z from 'zod';
@@ -13,6 +13,7 @@ const listsApi = initContract().router({
   delete: listsContract.deleteListsContract,
   put: listsContract.putListsContract,
   postIdeasReorder: listsContract.postIdeasReorderContract,
+  unlock: listsContract.postUnlockContract,
 });
 
 export type GetListsRequest = z.input<typeof listsSchema.getRequest>;
@@ -52,6 +53,14 @@ export type PostIdeasReorderRequest = z.input<
 export type PostIdeasReorderResponse = z.infer<
   typeof listsSchema.postIdeasReorderResponse
 >;
+
+export type ListAccess = z.infer<typeof listAccessSchema>;
+
+export type ListLock = z.infer<typeof listLockSchema>;
+
+export type PostUnlockRequest = z.input<typeof listsSchema.unlockRequest>;
+
+export type PostUnlockResponse = z.infer<typeof listsSchema.unlockResponse>;
 
 export const listsQuery = initQueryClient(listsApi, {
   baseUrl: '',

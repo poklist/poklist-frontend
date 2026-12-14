@@ -1,70 +1,116 @@
-import { GetUserListsResponse, PutListsRequest } from '@/api/query/lists';
-import { TileBackground } from '@/app/user/_components/TileBackground';
-import { DrawerComponent } from '@/components/Drawer';
+import { GetCreatorListResponse } from '@/api/query/creatorLists';
+import AutoResizeFields from '@/app/list/_components/Form/AutoResizeFields';
+import CancelConfirmDrawer from '@/app/list/_components/Form/CancelConfirmDrawer';
+import CategoryDrawer from '@/app/list/_components/Form/CategoryDrawer';
+import CategoryDropdown, {
+  CategoryOption,
+} from '@/app/list/_components/Form/CategoryDropdown';
+import CoverImageFields from '@/app/list/_components/Form/CoverImageFields';
+import DraftDrawer from '@/app/list/_components/Form/DraftDrawer';
+import ResetTitleWarnDrawer from '@/app/list/_components/Form/ResetTitleWarnDrawer';
+import VisibilityFields from '@/app/list/_components/Form/VisibilityFields';
+import { useListDraft } from '@/app/list/_hooks/useListDraft';
 import { useDrawer } from '@/components/Drawer/useDrawer';
 import { EditFieldFakePageComponent } from '@/components/FakePage/EditFieldFakePage';
 import { useFakePage } from '@/components/FakePage/useFakePage';
 import EditModeHeader from '@/components/Header/EditModeHeader';
-import ImageUploader from '@/components/ImageUploader';
-import { IChoice, RadioComponent } from '@/components/Radio';
-import SwitchWithIcons from '@/components/SwitchWithIcon';
-import { Button, ButtonShape, ButtonVariant } from '@/components/ui/button';
-import IconExteriorLink from '@/components/ui/icons/ExteriorLinkIcon';
-import IconPrivateEye from '@/components/ui/icons/PrivateEyeIcon';
-import IconPublicEye from '@/components/ui/icons/PublicEyeIcon';
-import IconRightArrow from '@/components/ui/icons/RightArrowIcon';
-import IconTextarea from '@/components/ui/icons/TextareaIcon';
+import { IChoice } from '@/components/Radio';
+import {
+  Button,
+  ButtonShape,
+  ButtonSize,
+  ButtonVariant,
+} from '@/components/ui/button';
+import IconAdd from '@/components/ui/icons/AddIcon';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { DrawerIds } from '@/constants/Drawer';
 import { DESC_MAX_LENGTH, TITLE_MAX_LENGTH } from '@/constants/form';
 import { CategoriesI18n } from '@/constants/Lists/i18n';
 import { EditFieldVariant } from '@/enums/EditField/index.enum';
 import { LocalStorageKey } from '@/enums/index.enum';
-import { ListType } from '@/enums/Lists/index.enum';
-import { RadioType } from '@/enums/Style/index.enum';
+import { ListLockMethod, ListType } from '@/enums/Lists/index.enum';
 import { useGetCategories } from '@/hooks/api/categories/useGetCategories';
+import { toListFormLock } from '@/hooks/api/lists/toCreatorListPatchRequest';
 import useAutoResizeTextarea from '@/hooks/ui/useAutoResizeTextarea';
 import useFormErrorHandler from '@/hooks/ui/useFormErrorHandler';
 import useStrictNavigateNext from '@/hooks/useStrictNavigateNext';
-import { formatInput, removeLocalStorage, setLocalStorage } from '@/lib/utils';
+import { cn, removeLocalStorage, setLocalStorage } from '@/lib/utils';
 import { resolveListFormError } from '@/lib/validator';
 import { ListFormSchema } from '@/types/common';
 import { IEditFieldConfig } from '@/types/EditField/index.d';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { i18n } from '@lingui/core';
 import { t, Trans } from '@lingui/macro';
-import React, { useEffect, useState } from 'react';
-import { Controller, SubmitHandler, useForm } from 'react-hook-form';
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import { SubmitHandler, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useListDraft } from '../../_hooks/useListDraft';
 
-interface IListFormProps {
-  defaultListInfo?: GetUserListsResponse['content'][number];
-  dismissCallback: (isFormEmpty: boolean) => void;
-  completedCallback: (listData: Omit<PutListsRequest, 'listID'>) => void;
+// 展開「更多內容」時新出現欄位的進場動畫；僅在使用者未要求減少動態時播放
+const EXPAND_ANIMATION =
+  'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-300';
+
+export interface ListFormHandle {
+  requestClose: () => void;
 }
 
-const ListForm: React.FC<IListFormProps> = ({
-  defaultListInfo = {
-    title: '',
-    description: '',
-    externalLink: '',
-    coverImage: '',
-    categoryID: 0,
-    type: ListType.PUBLIC,
+interface IListFormProps {
+  // 表單初始值；改變時會 reset 表單
+  defaultListInfo?: GetCreatorListResponse['content'];
+  // 密碼名額與回覆數，用最新的值顯示，不會 reset 表單。沒傳時用 defaultListInfo 的
+  lockSummary?: Pick<
+    GetCreatorListResponse['content'],
+    'password' | 'answerSummary'
+  >;
+  isEdit: boolean;
+  // 名單上過鎖時才顯示「更換上鎖方式／解除上鎖」
+  hasLockHistory?: boolean;
+  dismissCallback: (isFormEmpty: boolean) => void;
+  // 傳完整表單值（含 lock），由呼叫端依新舊 API 轉成 request（plan Q26）
+  completedCallback: (listData: z.infer<typeof ListFormSchema>) => void;
+}
+
+// 建立名單時沒有編輯設定，表單從空白、公開、不上鎖開始
+const EMPTY_LIST_INFO: GetCreatorListResponse['content'] = {
+  listID: '',
+  title: '',
+  description: '',
+  externalLink: '',
+  coverImage: '',
+  categoryID: 0,
+  type: ListType.PUBLIC,
+  method: ListLockMethod.NONE,
+  password: null,
+  question: null,
+  answerSummary: { totalCount: 0, unreadCount: 0 },
+};
+
+const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
+  {
+    defaultListInfo = EMPTY_LIST_INFO,
+    lockSummary = defaultListInfo,
+    isEdit,
+    hasLockHistory = false,
+    dismissCallback,
+    completedCallback,
   },
-  dismissCallback,
-  completedCallback,
-}) => {
+  ref
+) {
   const navigateTo = useStrictNavigateNext();
   const { openFakePage } = useFakePage();
   const [fieldConfig, setFieldConfig] = useState<IEditFieldConfig>();
+
   const { openDrawer: openCategoryDrawer, closeDrawer: closeCategoryDrawer } =
     useDrawer(DrawerIds.CATEGORY_DRAWER_ID);
   const { openDrawer: openCancelDrawer, closeDrawer: closeCancelDrawer } =
     useDrawer(DrawerIds.CANCEL_LIST_FORM_CONFIRM_DRAWER_ID);
+  const {
+    openDrawer: openResetTitleDrawer,
+    closeDrawer: closeResetTitleDrawer,
+  } = useDrawer(DrawerIds.RESET_TITLE_WARN_DRAWER_ID);
+
   const { data: categories, isLoading: categoriesLoading } = useGetCategories();
+
+  const [selectedOption, setSelectedOption] = useState<CategoryOption>();
   const [mounted, setMounted] = useState(false);
 
   const listForm = useForm<z.infer<typeof ListFormSchema>>({
@@ -76,6 +122,10 @@ const ListForm: React.FC<IListFormProps> = ({
       coverImage: defaultListInfo.coverImage,
       categoryID: defaultListInfo.categoryID,
       type: defaultListInfo.type,
+      // 編輯時帶入名單目前的上鎖設定；PATCH 會比對它決定要不要送 lock，
+      // 從 none 開始會把上鎖的名單誤送成解除上鎖。建立時 defaultListInfo 的 method 是 none
+      lock: toListFormLock(defaultListInfo),
+      resetReadPermissions: false,
     },
   });
 
@@ -98,9 +148,30 @@ const ListForm: React.FC<IListFormProps> = ({
     descriptionTextarea,
   });
 
+  const onCheckTitle = (option: CategoryOption) => {
+    if (listForm.getValues('title') === '') {
+      onSelectCategory(option);
+    } else {
+      setSelectedOption(option);
+      openResetTitleDrawer();
+    }
+  };
+
+  const onSelectCategory = (option: CategoryOption) => {
+    listForm.setValue('title', option.title, { shouldDirty: true });
+    if (option.categoryID !== undefined) {
+      listForm.setValue('categoryID', option.categoryID, { shouldDirty: true });
+    }
+    closeResetTitleDrawer();
+    setTimeout(() => {
+      titleTextarea.bind.onChange();
+      descriptionTextarea.bind.onChange();
+    }, 1);
+  };
+
   const onOpenFakePage = () => {
     setFieldConfig({
-      fieldName: t`Cover Image`,
+      fieldName: t`封面圖片`,
       variant: EditFieldVariant.IMAGE,
       onFieldValueSet: (value: string | undefined) => {
         if (value !== undefined && value !== null) {
@@ -112,6 +183,8 @@ const ListForm: React.FC<IListFormProps> = ({
     });
     openFakePage('editField');
   };
+
+  const [isExpand, setIsExpand] = useState(false);
 
   const onDismiss = () => {
     let isFormEmpty = true;
@@ -176,13 +249,22 @@ const ListForm: React.FC<IListFormProps> = ({
 
     listForm.setFocus('title');
     setMounted(true);
+    if (isEdit) {
+      setIsExpand(true);
+    }
   }, []);
 
   useEffect(() => {
     if (defaultListInfo.title === '') {
       return;
     }
-    listForm.reset({ ...defaultListInfo });
+    // reset(values) 會取代整份 defaultValues，沒傳的欄位會變成 undefined。
+    // lock 由編輯設定轉換；resetReadPermissions 每次進入都從「保留」開始
+    listForm.reset({
+      ...defaultListInfo,
+      lock: toListFormLock(defaultListInfo),
+      resetReadPermissions: false,
+    });
     setTimeout(() => {
       titleTextarea.bind.onChange();
       descriptionTextarea.bind.onChange();
@@ -208,288 +290,196 @@ const ListForm: React.FC<IListFormProps> = ({
     };
   }, []);
 
+  useImperativeHandle(ref, () => ({
+    requestClose: onDismiss,
+  }));
+
   return (
     <>
-      <EditModeHeader
-        onClose={() => onDismiss()}
-        title={
-          !mounted || defaultListInfo.title !== ''
-            ? t`Edit List`
-            : t`Create Idea List`
-        }
-        disabled={!listForm.formState.isDirty || listForm.watch('title') === ''}
-        onSave={() => {
-          if (defaultListInfo.title === '') {
-            openCategoryDrawer();
-          } else {
-            void listForm.handleSubmit(onSubmit, (errors) => {
-              onSubmitFailed(errors);
-            })();
+      {isEdit && (
+        <EditModeHeader
+          onClose={() => onDismiss()}
+          title={t`編輯名單`}
+          disabled={
+            !listForm.formState.isDirty || listForm.watch('title') === ''
           }
-        }}
-        saveButtonText={
-          !mounted || defaultListInfo.title !== '' ? t`Done` : t`Next`
-        }
-      />
-      <TileBackground />
-      <form
-        onSubmit={() => {
-          void listForm.handleSubmit(onSubmit, onSubmitFailed)();
-        }}
-        className="relative mx-4 mt-[4.5rem] flex flex-1 flex-col gap-4 rounded-3xl border border-black-tint-04 bg-white px-4 py-6 md:max-w-mobile-max"
-      >
-        <Controller
-          name="title"
-          control={listForm.control}
-          render={({ field }) => {
-            return (
-              <div className="flex items-center justify-center">
-                <div className="relative flex w-11/12 items-center justify-center font-extrabold">
-                  <Textarea
-                    placeholder={t`This is the title of your list`}
-                    data-testid="list-title-input"
-                    className="relative min-h-20 w-full resize-none overflow-hidden rounded-lg border border-black-tint-04 px-3 py-4 text-center text-h1 placeholder:text-h1 focus:border-black focus:pb-10 focus:ring-1 focus:ring-black"
-                    rows={1}
-                    {...field}
-                    ref={(el) => {
-                      field.ref(el);
-                      titleTextarea.ref.current = el;
-                    }}
-                    onBlur={() => {
-                      field.onBlur();
-                      titleTextarea.bind.onBlur();
-                    }}
-                    onFocus={() => titleTextarea.bind.onFocus()}
-                    onChange={(event) => {
-                      titleTextarea.bind.onChange();
-                      field.onChange(formatInput(event.target.value));
-                    }}
-                  />
-                  {titleTextarea.isFocus && (
-                    <div className="absolute bottom-4 right-3 text-sm font-normal text-black-tint-04">
-                      {listForm.watch('title').length ?? 0}/{TITLE_MAX_LENGTH}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          }}
+          onSave={() =>
+            void listForm.handleSubmit(onSubmit, (errors) =>
+              onSubmitFailed(errors)
+            )()
+          }
+          saveButtonText={t`完成`}
         />
-        <Controller
-          name="description"
-          control={listForm.control}
-          render={({ field }) => {
-            return (
-              <div className="relative flex items-center justify-center">
-                <IconTextarea className="absolute left-3 top-4 z-10" />
-                <>
-                  <Textarea
-                    placeholder={t`Describe what this title is about`}
-                    data-testid="list-desc-input"
-                    className="relative min-h-14 w-full resize-none overflow-hidden rounded-lg border border-black-tint-04 py-4 pl-10 pr-3 focus:border-black focus:pb-10 focus:ring-1 focus:ring-black"
-                    rows={1}
-                    {...field}
-                    ref={descriptionTextarea.ref}
-                    onBlur={() => {
-                      field.onBlur();
-                      descriptionTextarea.bind.onBlur();
-                    }}
-                    onFocus={() => descriptionTextarea.bind.onFocus()}
-                    onChange={(event) => {
-                      descriptionTextarea.bind.onChange();
-                      field.onChange(event.target.value.replace(/^\s+/, ''));
-                    }}
-                  />
-                  {descriptionTextarea.isFocus && (
-                    <div className="absolute bottom-4 right-3 text-sm font-normal text-black-tint-04">
-                      {listForm.watch('description')?.length ?? 0}/
-                      {DESC_MAX_LENGTH}
-                    </div>
-                  )}
-                </>
-              </div>
-            );
-          }}
-        />
-        <div className="relative flex items-center gap-2">
-          <IconExteriorLink className="absolute left-3 top-4 z-10" />
-          <Input
-            {...listForm.register('externalLink')}
-            placeholder={t`Link a page`}
-            data-testid="list-link-input"
-            className="line-clamp-1 block min-h-14 w-full truncate border-black-tint-04 py-4 pl-10 pr-3 focus:border-black focus:ring-1 focus:ring-black"
-          />
-        </div>
-        <div className="flex items-center justify-center">
-          <Controller
-            name="coverImage"
-            control={listForm.control}
-            render={({ field }) => (
-              <ImageUploader
-                file={field.value}
-                callback={onOpenFakePage}
-                onRemove={() => {
-                  listForm.setValue('coverImage', '');
-                }}
-              />
-            )}
-          />
-        </div>
-      </form>
-      {defaultListInfo.title !== '' && (
-        <div
-          onClick={() => openCategoryDrawer()}
-          className="relative mx-4 inline-flex items-center justify-between whitespace-nowrap rounded-full border border-black-tint-04 bg-white py-2 pl-4 pr-3 text-t1 font-semibold text-black-text-01 ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
-        >
-          <Trans>Edit List Topic</Trans>
-          <IconRightArrow className="size-7 text-black-gray-03" />
-        </div>
       )}
-      <div className="relative mt-2 h-44 border-y border-y-gray-note-05 bg-white p-4">
-        <div className="flex items-center justify-between">
-          <div className="text-t1 font-semibold text-black-text-01">
-            <Trans>Make this list secret</Trans>
-            <div className="text-t2 text-black-gray-03">
-              <Trans>Only you will see this list</Trans>
-            </div>
+      <form
+        onSubmit={(event) => event.preventDefault()}
+        className="relative flex flex-1 flex-col gap-6 bg-gray-note-05 px-4 py-6 pt-20 md:max-w-mobile-max"
+      >
+        <CategoryDropdown onSelect={onCheckTitle} />
+        {isExpand && (
+          <div className={EXPAND_ANIMATION}>
+            <CoverImageFields
+              control={listForm.control}
+              onOpenImage={onOpenFakePage}
+              onRemove={() => listForm.setValue('coverImage', '')}
+            />
           </div>
-          <Controller
-            name="type"
+        )}
+        <label className="flex flex-col gap-2">
+          {isExpand && (
+            <div
+              className={cn(
+                'text-t1 font-semibold text-black-text-01',
+                EXPAND_ANIMATION
+              )}
+            >
+              <Trans>名單主題</Trans>
+            </div>
+          )}
+          <AutoResizeFields
+            name="title"
             control={listForm.control}
-            render={({ field }) => (
-              <SwitchWithIcons
-                checked={field.value === ListType.PRIVATE}
-                data-testid="list-visibility-switch"
-                onCheckedChange={onListTypeChange}
-                checkedIcon={<IconPrivateEye />}
-                uncheckedIcon={<IconPublicEye />}
-              />
-            )}
+            placeholder={t`為這份名單取個主題`}
+            maxLength={TITLE_MAX_LENGTH}
+            textareaControl={titleTextarea}
+            wrapperClassName="relative flex items-center justify-center font-extrabold"
+            className="relative min-h-20 resize-none overflow-hidden rounded-2xl border border-note-gray-06 px-3 py-4 text-center text-h1 font-black placeholder:text-h1 placeholder:font-black placeholder:text-black-tint-04 focus:border-smart-purple focus:pb-10 focus:ring-1 focus:ring-smart-purple"
+            data-testid="list-title-input"
           />
-        </div>
-      </div>
-
-      <DrawerComponent
-        drawerId={DrawerIds.CATEGORY_DRAWER_ID}
-        isShowClose={false}
-        header={<Trans>List Topic</Trans>}
-        subHeader={<Trans>Choose a topic that vibes with your List.</Trans>}
-        content={
-          !categoriesLoading && (
-            <div className="mb-10 mt-6">
-              <Controller
-                name="categoryID"
-                control={listForm.control}
-                render={({ field }) => (
-                  <RadioComponent
-                    defaultValue={String(field.value)}
-                    choices={radioChoice}
-                    onChange={onCategoryChange}
-                    type={RadioType.BUTTON}
-                    className="flex flex-wrap gap-2"
-                  />
-                )}
+        </label>
+        {!isExpand && (
+          <Button
+            type="button"
+            onClick={() => {
+              setIsExpand(true);
+              setTimeout(() => {
+                descriptionTextarea.bind.onChange();
+                // 按鈕展開後即 unmount，把焦點移到新出現的描述欄，避免焦點掉回 body
+                listForm.setFocus('description');
+              }, 1);
+            }}
+            variant={ButtonVariant.GRAY_NOTE}
+            shape={ButtonShape.ROUNDED_12PX}
+            size={ButtonSize.H40}
+            data-testid="list-form-expand"
+          >
+            <div className="flex items-center gap-1 text-t1 font-semibold text-black-text-01">
+              <IconAdd className="h-3 w-3" />
+              <Trans>更多內容</Trans>
+            </div>
+          </Button>
+        )}
+        {isExpand && (
+          <label className={cn('flex flex-col gap-2', EXPAND_ANIMATION)}>
+            <div className="text-t1 font-semibold text-black-text-01">
+              <Trans>描述</Trans>
+            </div>
+            <AutoResizeFields
+              name="description"
+              control={listForm.control}
+              placeholder={t`描述標題`}
+              maxLength={DESC_MAX_LENGTH}
+              textareaControl={descriptionTextarea}
+              wrapperClassName="relative flex items-center justify-center"
+              className="relative min-h-14 w-full resize-none overflow-hidden rounded-2xl border border-note-gray-06 p-4 focus:border-smart-purple focus:pb-10 focus:ring-1 focus:ring-smart-purple"
+              data-testid="list-desc-input"
+            />
+          </label>
+        )}
+        {isExpand && (
+          <label className={cn('flex flex-col gap-2', EXPAND_ANIMATION)}>
+            <div className="text-t1 font-semibold text-black-text-01">
+              <Trans>網址</Trans>
+            </div>
+            <div className="relative flex items-center gap-2">
+              <Input
+                {...listForm.register('externalLink')}
+                placeholder={t`連結網頁`}
+                data-testid="list-link-input"
+                className="line-clamp-1 block min-h-14 w-full truncate rounded-2xl border-note-gray-06 p-4 focus:border-smart-purple focus:ring-1 focus:ring-smart-purple"
               />
             </div>
-          )
-        }
-        endFooter={
-          defaultListInfo.title === '' ? (
+          </label>
+        )}
+        {isEdit && (
+          <Button
+            onClick={() => openCategoryDrawer()}
+            variant={ButtonVariant.GRAY_NOTE}
+            size={ButtonSize.H40}
+            shape={ButtonShape.ROUNDED_12PX}
+            className="font-semibold"
+          >
+            <Trans>編輯名單分類</Trans>
+          </Button>
+        )}
+        <div className="flex flex-col gap-4">
+          <VisibilityFields
+            isEdit={isEdit}
+            listID={defaultListInfo.listID}
+            passwordItem={lockSummary.password}
+            answerSummary={lockSummary.answerSummary}
+            hasLockHistory={hasLockHistory}
+            control={listForm.control}
+            onChange={onListTypeChange}
+          />
+          {!isEdit && (
             <Button
+              type="button"
               disabled={
                 !listForm.formState.isDirty || listForm.watch('title') === ''
               }
-              onClick={() =>
-                void listForm.handleSubmit(onSubmit, onSubmitFailed)()
-              }
-              type="submit"
-              variant={ButtonVariant.BLACK}
-              shape={ButtonShape.ROUNDED_5PX}
-              data-testid="category-submit"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                event.preventDefault();
+                openCategoryDrawer();
+              }}
+              variant={ButtonVariant.SMART_PURPLE}
+              shape={ButtonShape.ROUNDED_8PX}
+              size={ButtonSize.H40}
+              data-testid="edit-mode-save"
             >
-              <Trans>Next</Trans>
+              <Trans>下一步</Trans>
             </Button>
-          ) : (
-            <Button
-              onClick={() => closeCategoryDrawer()}
-              variant={ButtonVariant.BLACK}
-              shape={ButtonShape.ROUNDED_5PX}
-              data-testid="category-submit"
-            >
-              <Trans>Done</Trans>
-            </Button>
-          )
+          )}
+        </div>
+      </form>
+
+      <CategoryDrawer
+        isCategoryLoading={categoriesLoading}
+        categories={radioChoice}
+        control={listForm.control}
+        onCategoryChange={onCategoryChange}
+        isCreate={isCreate}
+        disabledNext={
+          !listForm.formState.isDirty || listForm.watch('title') === ''
         }
+        onNext={() => void listForm.handleSubmit(onSubmit, onSubmitFailed)()}
+        onDone={() => closeCategoryDrawer()}
       />
 
-      <DrawerComponent
-        drawerId={DrawerIds.CANCEL_LIST_FORM_CONFIRM_DRAWER_ID}
-        isShowClose={false}
-        header={<Trans>Your edits will be lost if you cancel!</Trans>}
-        subHeader={
-          <Trans>
-            If you cancel, everything you&apos;ve entered will be lost.
-          </Trans>
-        }
-        content={<></>}
-        startFooter={
-          <Button
-            onClick={() => {
-              closeCancelDrawer();
-              navigateTo.backward();
-            }}
-            variant={ButtonVariant.WARNING}
-            shape={ButtonShape.ROUNDED_5PX}
-            data-testid="cancel-confirm"
-          >
-            <Trans>Cancel Editing</Trans>
-          </Button>
-        }
-        endFooter={
-          <Button
-            onClick={() => closeCancelDrawer()}
-            variant={ButtonVariant.BLACK}
-            shape={ButtonShape.ROUNDED_5PX}
-            data-testid="cancel-continue"
-          >
-            <Trans>Continue Editing</Trans>
-          </Button>
-        }
+      <CancelConfirmDrawer
+        onCancelEditing={() => {
+          closeCancelDrawer();
+          navigateTo.backward();
+        }}
+        onContinue={() => closeCancelDrawer()}
       />
 
-      <DrawerComponent
-        drawerId={DrawerIds.LIST_DRAFT_DRAWER_ID}
-        isShowClose={true}
-        header={<Trans>Still got an draft waiting for you</Trans>}
-        subHeader={<Trans>Would you like to delete it or keep editing?</Trans>}
-        content={<></>}
-        startFooter={
-          <Button
-            onClick={() => {
-              removeLocalStorage(LocalStorageKey.LIST_DRAFT);
-              closeDraftDrawer();
-            }}
-            variant={ButtonVariant.WARNING}
-            shape={ButtonShape.ROUNDED_5PX}
-            data-testid="draft-delete"
-          >
-            <Trans>Delete draft</Trans>
-          </Button>
-        }
-        endFooter={
-          <Button
-            onClick={() => onRestoreDraft()}
-            variant={ButtonVariant.BLACK}
-            shape={ButtonShape.ROUNDED_5PX}
-            data-testid="draft-keep"
-          >
-            <Trans>Keep editing</Trans>
-          </Button>
-        }
+      <DraftDrawer
+        onDelete={() => {
+          removeLocalStorage(LocalStorageKey.LIST_DRAFT);
+          closeDraftDrawer();
+        }}
+        onKeep={() => onRestoreDraft()}
+      />
+
+      <ResetTitleWarnDrawer
+        onReset={() => onSelectCategory(selectedOption!)}
+        onCancel={() => closeResetTitleDrawer()}
       />
 
       {fieldConfig && <EditFieldFakePageComponent {...fieldConfig} />}
     </>
   );
-};
+});
 export default ListForm;

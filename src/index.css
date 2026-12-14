@@ -32,7 +32,7 @@
   }
 
   body {
-    font-family: 'Noto Sans', sans-serif;
+    font-family: var(--font-noto-sans-tc), sans-serif;
   }
 
   .dark {
@@ -82,4 +82,8 @@
   background: #c4c2c2;
   border-radius: 0.25rem;
   padding: 0.125rem;
+}
+
+.radix-themes {
+  --default-font-family: var(--font-noto-sans-tc), sans-serif;
 }

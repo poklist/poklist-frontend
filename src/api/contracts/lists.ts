@@ -63,6 +63,15 @@ const postIdeasReorderContract = {
   summary: 'reorder IDEAs in specific list',
 } satisfies AppRoute;
 
+const postUnlockContract = {
+  method: 'POST',
+  path: '/lists/:listID/unlock',
+  pathParams: listsSchema.unlockParams,
+  body: listsSchema.unlockRequest,
+  responses: { 200: listsSchema.unlockResponse },
+  summary: 'unlock LIST by password or answer',
+} satisfies AppRoute;
+
 export const listsContract = {
   getListsContract,
   getUserListsContract,
@@ -71,4 +80,5 @@ export const listsContract = {
   deleteListsContract,
   putListsContract,
   postIdeasReorderContract,
+  postUnlockContract,
 } satisfies Record<string, AppRoute>;
