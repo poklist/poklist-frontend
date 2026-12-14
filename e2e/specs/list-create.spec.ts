@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { buildStorageState } from '../fixtures/auth';
+import { MOCK_LIST_PASSWORD } from '../mock-server/state';
 
 test.beforeEach(async ({ request }) => {
   await request.post('http://localhost:4000/__test__/reset');
@@ -38,6 +39,36 @@ test.describe('list create (logged-in)', () => {
     expect(body).not.toHaveProperty('lock');
     await page.waitForURL(/\/usera\/list\/new-/);
     await expect(page.getByText('My New List', { exact: true })).toBeVisible();
+    // 沒上鎖不顯示「名單建立成功」drawer
+    await expect(page.getByText(/名單建立成功/)).toHaveCount(0);
+  });
+
+  test('shows the password on the list page once after a password lock', async ({
+    page,
+  }) => {
+    await page.goto('/list/create');
+    await page.getByTestId('list-title-input').fill('Password List');
+    await page.getByTestId('list-lock-switch').click();
+    await page.getByTestId('lock-type-password').click();
+    await page.getByTestId('lock-config-done').click();
+    await page.getByTestId('edit-mode-save').click();
+    await page.getByTestId('category-submit').click();
+    await page.waitForURL(/\/usera\/list\/new-/);
+
+    const title = page.getByText('已設定密碼上鎖。名單建立成功！');
+    await expect(title).toBeVisible();
+    await expect(page.getByTestId('list-created-password')).toHaveText(
+      MOCK_LIST_PASSWORD
+    );
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(title).toHaveCount(0);
+
+    // 只顯示一次：密碼不留在瀏覽器，重新整理後不再出現
+    await page.reload();
+    await expect(
+      page.getByText('Password List', { exact: true })
+    ).toBeVisible();
+    await expect(title).toHaveCount(0);
   });
 
   test('creates a question-locked list with lock in the body', async ({
@@ -57,5 +88,9 @@ test.describe('list create (logged-in)', () => {
       question: '你最想去哪裡？',
     });
     await page.waitForURL(/\/usera\/list\/new-/);
+    await expect(
+      page.getByText('已設定問題上鎖。名單建立成功！')
+    ).toBeVisible();
+    await expect(page.getByTestId('list-created-password')).toHaveCount(0);
   });
 });

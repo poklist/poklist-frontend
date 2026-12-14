@@ -31,4 +31,21 @@ test.describe('listLock off (old /lists API)', () => {
     expect(body).not.toHaveProperty('lock');
     await page.waitForURL(/\/usera\/list\/new-/);
   });
+
+  // F2 toggle 關閉：編輯名單送舊 PUT /lists/:id，body 沒有 lock
+  test('F2 edits a list via old PUT /lists without lock', async ({ page }) => {
+    await page.goto('/usera/list/100/edit');
+    const title = page.getByTestId('list-title-input');
+    await expect(title).toHaveValue('Public List');
+    await title.fill('Flags Off Edited');
+    const editRequest = page.waitForRequest(
+      (req) =>
+        req.method() === 'PUT' && new URL(req.url()).pathname === '/lists/100'
+    );
+    await page.getByTestId('edit-mode-save').click();
+    const body = (await editRequest).postDataJSON() as Record<string, unknown>;
+    expect(body.title).toBe('Flags Off Edited');
+    expect(body).not.toHaveProperty('lock');
+    await page.waitForURL(/\/usera\/list\/100(\/|$|\?)/);
+  });
 });
