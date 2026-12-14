@@ -9,6 +9,7 @@ export const DrawerIds: Record<string, string> = {
   ERROR_DRAWER_ID: 'error-drawer',
   IDEA_DRAFT_DRAWER_ID: 'idea-draft-drawer',
   LIST_CARD_DRAWER_ID: 'list-card-drawer',
+  LIST_CREATED_DRAWER_ID: 'list-created-drawer',
   LIST_DRAFT_DRAWER_ID: 'list-draft-drawer',
   LOCKED_HINT_DRAWER_ID: 'lock-hint-drawer',
   LOCK_TYPE_DRAWER_ID: 'lock-type-drawer',

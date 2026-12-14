@@ -83,4 +83,57 @@ describe('creatorListsSchema', () => {
       }).success
     ).toBe(true);
   });
+
+  // 2026-12-10 BE 實際回應：密碼上鎖時多回系統產生的密碼與名額（與 GET 編輯設定的 password 同形狀）
+  it('keeps the password of a password-locked list', () => {
+    const password = {
+      id: '01M9FGMQQW8KY3N76FA7BBS3RW',
+      status: 'active',
+      password: 'Ab7Xk2Mn9Qp4',
+      capacity: {
+        limitMode: 'limited',
+        limitCount: 10,
+        usedCount: 0,
+        remainingCount: 10,
+        isFull: false,
+      },
+    };
+    const result = creatorListsSchema.postResponse.safeParse({
+      code: '200',
+      content: {
+        categoryID: 22,
+        coverImage: '',
+        description: '',
+        externalLink: '',
+        id: '01M9FGMQQN5PPZDCXKQC1AZ8Y4',
+        lock: { method: 'password' },
+        password,
+        title: 'Password Locked List',
+        type: 1,
+      },
+      message: 'Success',
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.content.password).toEqual(password);
+  });
+
+  it('rejects a malformed password', () => {
+    expect(
+      creatorListsSchema.postResponse.safeParse({
+        code: '200',
+        content: {
+          categoryID: 22,
+          coverImage: '',
+          description: '',
+          externalLink: '',
+          id: '01M9FGMQQN5PPZDCXKQC1AZ8Y4',
+          lock: { method: 'password' },
+          password: { id: '01M9FGMQQW8KY3N76FA7BBS3RW' },
+          title: 'Password Locked List',
+          type: 1,
+        },
+        message: 'Success',
+      }).success
+    ).toBe(false);
+  });
 });
