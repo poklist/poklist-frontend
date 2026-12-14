@@ -33,7 +33,7 @@ jobs:
 
       # Ratchet on pre-existing react-hooks/exhaustive-deps warnings; must be lowered, never raised
       - name: Lint
-        run: npm run lint -- --max-warnings=27
+        run: npm run lint -- --max-warnings=26
 
       # Before build: unit tests are the fastest real failure signal in this job.
       - name: Unit tests
