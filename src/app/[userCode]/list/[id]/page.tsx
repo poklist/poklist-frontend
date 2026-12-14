@@ -107,7 +107,7 @@ export default async function ViewListPage({ params }: PageProps) {
     const sanitized = {
       ...listResponse,
       content: listResponse.content
-        ? { ...listResponse.content, isLiked: undefined }
+        ? { ...listResponse.content, isLiked: undefined, access: undefined }
         : listResponse.content,
     };
     queryClient.setQueryData(listsKeys.infiniteIdeas(id), {

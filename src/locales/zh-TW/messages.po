@@ -143,6 +143,39 @@ msgstr "永久刪除整個名單及所有靈感，這將無法復原！"
 msgid "刪除名單與所有靈感"
 msgstr "刪除名單與所有靈感"
 
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+#~ msgid "讀者必須輸入以下密碼才能解鎖名單。 前往「編輯名單」可查詢密碼和新增解鎖名額。"
+#~ msgstr "讀者必須輸入以下密碼才能解鎖名單。 前往「編輯名單」可查詢密碼和新增解鎖名額。"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+#~ msgid "讀者必須回答你的問題解鎖名單。 前往「編輯名單」可編輯問題和查閱回覆列表。"
+#~ msgstr "讀者必須回答你的問題解鎖名單。 前往「編輯名單」可編輯問題和查閱回覆列表。"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+msgid "密碼已複製"
+msgstr "密碼已複製"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+#: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
+msgid "密碼"
+msgstr "密碼"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+msgid "已設定密碼上鎖。名單建立成功！"
+msgstr "已設定密碼上鎖。名單建立成功！"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+msgid "已設定問題上鎖。名單建立成功！"
+msgstr "已設定問題上鎖。名單建立成功！"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+msgid "讀者必須輸入以下密碼才能解鎖名單。<0/>前往「編輯名單」可查詢密碼和新增解鎖名額。"
+msgstr "讀者必須輸入以下密碼才能解鎖名單。<0/>前往「編輯名單」可查詢密碼和新增解鎖名額。"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+msgid "讀者必須回答你的問題解鎖名單。<0/>前往「編輯名單」可編輯問題和查閱回覆列表。"
+msgstr "讀者必須回答你的問題解鎖名單。<0/>前往「編輯名單」可編輯問題和查閱回覆列表。"
+
 #: src/app/[userCode]/list/[id]/_components/LockedHintDrawer/index.tsx
 msgid "嘿！這名單已上鎖了"
 msgstr "嘿！這名單已上鎖了"
@@ -152,8 +185,48 @@ msgid "解鎖名單內容"
 msgstr "解鎖名單內容"
 
 #: src/app/[userCode]/list/[id]/_components/LockedHintDrawer/index.tsx
+msgid "解鎖名額已額滿"
+msgstr "解鎖名額已額滿"
+
+#: src/app/[userCode]/list/[id]/_components/LockedHintDrawer/index.tsx
 msgid "解鎖名額即將額滿"
 msgstr "解鎖名額即將額滿"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+#~ msgid "密碼錯誤，請再試一次"
+#~ msgstr "密碼錯誤，請再試一次"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "密碼輸入錯誤！"
+msgstr "密碼輸入錯誤！"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "此份上鎖名單必須輸入正確的密碼才能完整開啟。"
+msgstr "此份上鎖名單必須輸入正確的密碼才能完整開啟。"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "動作慢了！解鎖名額已全滿了！"
+msgstr "動作慢了！解鎖名額已全滿了！"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "這份名單太搶手了，暫時無法解鎖。"
+msgstr "這份名單太搶手了，暫時無法解鎖。"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "敲敲創作人請他加開名額，晚點再回來看看吧。"
+msgstr "敲敲創作人請他加開名額，晚點再回來看看吧。"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "成功解鎖！立即查看完整名單。"
+msgstr "成功解鎖！立即查看完整名單。"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "名單的上鎖方式已更新，請重新解鎖"
+msgstr "名單的上鎖方式已更新，請重新解鎖"
+
+#: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "無法解鎖這份名單"
+msgstr "無法解鎖這份名單"
 
 #: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
 msgid "回答問題 解鎖名單"
@@ -175,10 +248,6 @@ msgstr "在此輸入..."
 #: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
 msgid "解鎖名單"
 msgstr "解鎖名單"
-
-#: src/app/[userCode]/list/[id]/edit/client.tsx
-msgid "編輯名單"
-msgstr "編輯名單"
 
 #: src/app/[userCode]/list/[id]/not-found.tsx
 #: src/constants/i18n.ts
@@ -244,6 +313,48 @@ msgstr "免費登入 立即體驗"
 #: src/components/Drawer/LoginDrawer.tsx
 msgid "登入或註冊即表示您已閱讀並同意我們的<0>《使用者條款》</0>與<1>《隱私權保護政策》</1>，並確認您已年滿 13 歲。"
 msgstr "登入或註冊即表示您已閱讀並同意我們的<0>《使用者條款》</0>與<1>《隱私權保護政策》</1>，並確認您已年滿 13 歲。"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "這 vibe 我可以"
+#~ msgstr "這 vibe 我可以"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "好想吃吃喝喝"
+#~ msgstr "好想吃吃喝喝"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "出去玩耍的私筆記"
+#~ msgstr "出去玩耍的私筆記"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "有點溫度的東西"
+#~ msgstr "有點溫度的東西"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "耳機一戴，世界走開"
+#~ msgstr "耳機一戴，世界走開"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "正在生成的浪潮"
+#~ msgstr "正在生成的浪潮"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "慢慢懂的一些事"
+#~ msgstr "慢慢懂的一些事"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "練出好狀態"
+#~ msgstr "練出好狀態"
+
+#: src/app/discovery/_components/ListSection/index.tsx
+#: src/app/discovery/_components/ListSection/index.tsx
+#~ msgid "喜歡的都在這"
+#~ msgstr "喜歡的都在這"
 
 #: src/app/discovery/_components/ListSection/index.tsx
 #: src/app/official/_components/FeatureSection/index.tsx
@@ -331,51 +442,6 @@ msgid "其他靈感"
 msgstr "其他靈感"
 
 #: src/app/discovery/_components/ListSection/index.tsx
-msgid "這 vibe 我可以"
-msgstr "這 vibe 我可以"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "好想吃吃喝喝"
-msgstr "好想吃吃喝喝"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "出去玩耍的私筆記"
-msgstr "出去玩耍的私筆記"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-#: src/app/discovery/_components/ListSection/index.tsx
-#: src/app/discovery/_components/ListSection/index.tsx
-#: src/app/discovery/_components/ListSection/index.tsx
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid ""
-msgstr "/+Z5u4"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "有點溫度的東西"
-msgstr "有點溫度的東西"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "耳機一戴，世界走開"
-msgstr "耳機一戴，世界走開"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "正在生成的浪潮"
-msgstr "正在生成的浪潮"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "慢慢懂的一些事"
-msgstr "慢慢懂的一些事"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "練出好狀態"
-msgstr "練出好狀態"
-
-#: src/app/discovery/_components/ListSection/index.tsx
-#: src/app/discovery/_components/ListSection/index.tsx
-msgid "喜歡的都在這"
-msgstr "喜歡的都在這"
-
-#: src/app/discovery/_components/ListSection/index.tsx
 msgid "<0>最近更新</0>"
 msgstr "<0>最近更新</0>"
 
@@ -384,12 +450,16 @@ msgid "展開更多"
 msgstr "展開更多"
 
 #: src/app/discovery/_components/TileSection/index.tsx
+#~ msgid "每週精選更新"
+#~ msgstr "每週精選更新"
+
+#: src/app/discovery/_components/TileSection/index.tsx
 msgid "這些靈感名單超有感"
 msgstr "這些靈感名單超有感"
 
-#: src/app/discovery/_components/TileSection/index.tsx
-msgid "每週精選更新"
-msgstr "每週精選更新"
+#: src/app/error/page.tsx
+msgid "此個人檔案可能已不存在或連結有誤"
+msgstr "此個人檔案可能已不存在或連結有誤"
 
 #: src/app/error/page.tsx
 #: src/app/not-found.tsx
@@ -661,6 +731,11 @@ msgid "確認設定"
 msgstr "確認設定"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
+#: src/app/list/_components/Form/VisibilityFields/index.tsx
+#~ msgid "{unlocked}/{limit} 人已解鎖"
+#~ msgstr "{unlocked}/{limit} 人已解鎖"
+
+#: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
 #: src/app/list/_components/Form/VisibilityFields/LockTypeDrawer/index.tsx
 msgid "密碼上鎖"
 msgstr "密碼上鎖"
@@ -674,8 +749,8 @@ msgid "創造朋友圈或粉絲製作專屬內容"
 msgstr "創造朋友圈或粉絲製作專屬內容"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
-msgid "密碼"
-msgstr "密碼"
+msgid "建立名單後，密碼將顯示在此"
+msgstr "建立名單後，密碼將顯示在此"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
 msgid "解鎖名額"
@@ -687,8 +762,8 @@ msgstr "最多 10 位使用者可使用此密碼解鎖完整名單；額滿後�
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
 #: src/app/list/_components/Form/VisibilityFields/index.tsx
-msgid "{unlocked}/{limit} 人已解鎖"
-msgstr "{unlocked}/{limit} 人已解鎖"
+msgid "{0}/{1} 人已解鎖"
+msgstr "{0}/{1} 人已解鎖"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
 #: src/app/list/_components/Form/VisibilityFields/index.tsx
@@ -699,9 +774,17 @@ msgstr "剩餘 {0} 個名額"
 msgid "新增 10 個名額"
 msgstr "新增 10 個名額"
 
+#: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/ReplyListFakePage/ReplyFeedList/QuestionRow/index.tsx
+msgid "問題："
+msgstr "問題："
+
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/ReplyListFakePage/index.tsx
-msgid "收到 {0} 則回覆"
-msgstr "收到 {0} 則回覆"
+#~ msgid "收到 {0} 則回覆"
+#~ msgstr "收到 {0} 則回覆"
+
+#: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/ReplyListFakePage/index.tsx
+msgid "收到 {answerTotal} 則回覆"
+msgstr "收到 {answerTotal} 則回覆"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/ReplyListFakePage/index.tsx
 msgid "尚無回覆"
@@ -710,6 +793,16 @@ msgstr "尚無回覆"
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/ReplyListFakePage/index.tsx
 msgid "分享名單截圖在你的社群限動上，幫助更多人知道這份好名單！"
 msgstr "分享名單截圖在你的社群限動上，幫助更多人知道這份好名單！"
+
+#: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/index.tsx
+#: src/app/list/_components/Form/VisibilityFields/index.tsx
+#~ msgid "共 {count} 則回覆"
+#~ msgstr "共 {count} 則回覆"
+
+#: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/index.tsx
+#: src/app/list/_components/Form/VisibilityFields/index.tsx
+#~ msgid "{unread} 則未讀"
+#~ msgstr "{unread} 則未讀"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/index.tsx
 msgid "問題上鎖"
@@ -738,13 +831,13 @@ msgstr "例如：分享一件最近讓你煩惱的小事"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/index.tsx
 #: src/app/list/_components/Form/VisibilityFields/index.tsx
-msgid "共 {count} 則回覆"
-msgstr "共 {count} 則回覆"
+msgid "共 {0} 則回覆"
+msgstr "共 {0} 則回覆"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/index.tsx
 #: src/app/list/_components/Form/VisibilityFields/index.tsx
-msgid "{unread} 則未讀"
-msgstr "{unread} 則未讀"
+msgid "{0} 則未讀"
+msgstr "{0} 則未讀"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection/index.tsx
 msgid "回覆列表"
@@ -854,6 +947,10 @@ msgstr "隱藏名單 只有你能瀏覽"
 #: src/app/list/_components/Form/VisibilityFields/index.tsx
 msgid "公開名單 所有人都可瀏覽"
 msgstr "公開名單 所有人都可瀏覽"
+
+#: src/app/list/_components/Form/index.tsx
+msgid "編輯名單"
+msgstr "編輯名單"
 
 #: src/app/list/_components/Form/index.tsx
 msgid "為這份名單取個主題"
@@ -1015,7 +1112,7 @@ msgstr "這裡現在還是空的，粉絲以後就會顯示在這。"
 #: src/app/user/_components/HeroSection/FollowingListDrawer.tsx
 #: src/app/user/_components/HeroSection/FollowingListDrawer.tsx
 #: src/app/user/_components/HeroSection/index.tsx
-#: src/app/user/_components/UserConnectionRow.tsx
+#: src/components/FollowButton/index.tsx
 #: src/components/Header/BackToUserHeader.tsx
 msgid "正追蹤"
 msgstr "正追蹤"
@@ -1034,7 +1131,7 @@ msgid "編輯個人檔案與帳號"
 msgstr "編輯個人檔案與帳號"
 
 #: src/app/user/_components/HeroSection/index.tsx
-#: src/app/user/_components/UserConnectionRow.tsx
+#: src/components/FollowButton/index.tsx
 #: src/components/Header/BackToUserHeader.tsx
 msgid "追蹤"
 msgstr "追蹤"
@@ -1172,6 +1269,10 @@ msgstr "選擇圖片"
 #: src/components/ImageCropper/index.tsx
 msgid "500x500像素，限 JPG 或 PNG，最大4MB"
 msgstr "500x500像素，限 JPG 或 PNG，最大4MB"
+
+#: src/components/LocalDate/index.tsx
+msgid "{year} 年 {month} 月 {day} 日"
+msgstr "{year} 年 {month} 月 {day} 日"
 
 #: src/components/Radio/index.tsx
 msgid "<0>{0}</0>"

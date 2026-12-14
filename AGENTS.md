@@ -127,6 +127,8 @@ src/
 │   ├── Drawer/、FakePage/、Language/  # Context Provider 套件（含 README）
 │   ├── Header/、Footer/、ImageUploader/、ImageCropper/、ImagePreview/、Dropdown/、Radio/、Loading/、ErrorDrawer/、ConditionalLayout/
 │   ├── SwitchWithIcon/   # cva 主題化 switch（見 §8）
+│   ├── LocalDate/        # BE 時間字串以當地時區顯示「YYYY 年 M 月 D 日」（Lingui `<Trans>`）；只用在 client 渲染的內容，SSR 會因時區不同 hydration mismatch
+│   ├── FollowButton/     # 列表每一列的追蹤按鈕（追蹤清單 drawer、回覆列表）：狀態讀 useFollowingStore，只在 store 沒紀錄時 seed；已刪除會員與自己不顯示
 │   ├── JsonLd/           # SEO 結構化資料 <script type="application/ld+json">（已 escape `<`）
 │   └── README.md         # 元件分層規約（**必讀**）
 ├── constants/            # routes / form / list / i18n / DragAndDrop / Drawer (DrawerIds) / Home / Lists / User / externalLink
@@ -140,7 +142,7 @@ src/
 │   ├── storage.ts        # checkAndMigrateStorage：版本不符就 localStorage.clear()
 │   ├── routeMigration.ts # @ 前綴遷移與 isUserRoute 系統路由判斷
 │   ├── metadata.ts       # createBaseMetadata / OpenGraph / Twitter 工廠
-│   ├── time.ts           # 解析 PG datetime + locale 格式化
+│   ├── time.ts           # 解析 PG datetime + locale 格式化；getLocalDateParts（ISO 8601／PG 格式 → 當地時區年月日，給 components/LocalDate）
 │   ├── validator.ts      # validateUserCode + resolveListFormError / resolveIdeaFormError
 │   ├── openLink.ts       # window.open noopener noreferrer
 │   ├── queryClient.ts    # getQueryClient()：server 每次新建、browser 端單例
@@ -399,7 +401,7 @@ export const useXxx = (options: UseXxxOptions) => {
 - 使用方式：
   - JSX：`<Trans>...</Trans>`
   - 字串：`` t`...` ``、或 `msg`...`` + `i18n._(...)`（[src/constants/i18n.ts](src/constants/i18n.ts) 的 `EntityNameI18n` 範例）
-  - 動態 key 對應：例如 Discovery section title 用 `CATEGORY_TITLES[lowerName]`，這些 key 都要事先在 `t\`...\`` 列出，extract 才會抓到。
+  - 動態 key 對應：例如 Discovery section title 用 `CATEGORY_NAMES[lowerName]`，這些 key 都要事先在 `t\`...\`` 列出，extract 才會抓到。
 - Language 切換：`Language` enum + `activateI18n(locale)` + `LocalStorageKey.SELECTED_LANGUAGE`；切換後 `WatchLocale` 透過 `key={locale}` 強制整棵子樹 remount。
 
 ---
@@ -419,7 +421,7 @@ export const useXxx = (options: UseXxxOptions) => {
   - 只有字串 `'true'` 算開啟；未設定或其他值一律關閉。Dockerfile 和 Netlify 都沒有設定，所以正式環境預設關閉。
   - 讀取時必須寫成 `process.env.NEXT_PUBLIC_XXX` 的完整字面，Next 才會 inline；不要用動態 key。
   - 新增開關：在 `.env.example` 加 `NEXT_PUBLIC_FEATURE_*`，再登記到 `FEATURES`；e2e 要在 `playwright.config.ts` 的 `FEATURES_ON` / `FEATURES_OFF` 加上對應值。
-  - `listLock`：開啟時建立／編輯名單走新的 `/creator/lists` API，關閉時走舊的 `/lists`（建立名單已接上，2026-11-03；編輯在階段 5 前一律走舊 API）。上鎖 UI 不受影響，一律顯示。
+  - `listLock`：開啟時建立／編輯名單走新的 `/creator/lists` API，關閉時走舊的 `/lists`（建立名單 2026-11-03、編輯名單 2026-11-30 接上）。上鎖 UI 不受影響，一律顯示。
 
 ### 安全重點（必讀）
 
@@ -438,7 +440,9 @@ export const useXxx = (options: UseXxxOptions) => {
 
 ## 11. 工程實踐 / Style
 
-- **ESLint**：**【2026-10-28 統一】** 唯一設定為 **`eslint.config.mjs`**（flat config；`.eslintrc.json` 已刪除）。`npm run lint` = `eslint src tests`，CI 跑 `npm run lint -- --max-warnings=27`。
+- **ESLint**：**【2026-10-28 統一】** 唯一設定為 **`eslint.config.mjs`**（flat config；`.eslintrc.json` 已刪除）。`npm run lint` = `eslint src tests`，CI 跑 `npm run lint -- --max-warnings=26`。
+  - **warning 門檻只可調低、不可調高**：門檻是開 CI 時既有的 warning 數（2026-08-13 為 27 條 `react-hooks/exhaustive-deps`），用來擋新增的 warning。修掉 warning 時，同一個 PR 把 `.github/workflows/ci.yml` 的 `--max-warnings` 和這一行一起降到目前的數量；不要為了讓 CI 通過而調高門檻，新程式產生的 warning 要修掉。2026-12-03 `FollowButton` 取代 `UserConnectionRow` 的 effect 後降為 26。
+  - 數目前的 warning：`npx eslint src tests -f json`，或看 `npm run lint` 最後一行的 `N warnings`。
   - 內容：`next/core-web-vitals` + `next/typescript`（經 FlatCompat）+ `@eslint/js` recommended + `typescript-eslint` recommendedTypeChecked + react / react-hooks recommended，另加 `no-console: ['error', { allow: ['warn', 'error'] }]`，以及 `no-restricted-imports`（禁止 `./`、`../` 開頭的 import，強制 `@/` 絕對路徑；`src/api/{contracts,schemas}/index.ts` 的 `export * from './x'` barrel 例外）。
   - 範圍限定 `src`：`parserOptions.project` 只指向 `tsconfig.app.json`（include `src`），對 `e2e/` 或根目錄設定檔跑會出現 parsing error，**不要**改成 `eslint .`。
   - `next.config.mjs` 的 `eslint.ignoreDuringBuilds: true` 表示 build 不跑 lint — 仍需 `npm run lint`。
@@ -466,7 +470,7 @@ export const useXxx = (options: UseXxxOptions) => {
 | 特定 API 的特定狀態碼不彈 toast | `src/api/whitelist.ts` 的 `STATUS_WHITELIST` 加 `{ method, pattern, status }` | 401 不可白名單（攔截器獨立優先處理） |
 | 新 Drawer | 在 `constants/Drawer/index.ts` 加 `DrawerIds`、在頁面或 `ClientProviders` 使用 `<DrawerComponent drawerId=...>`，透過 `useDrawer(id)` 控制 | 全域 drawer（跨頁需保留）放 `ClientProviders` |
 | 全螢幕「Fake Page」 | `FakePageType` 加 union、`FakePagePayloadMap` 加對應 payload、`openFakePage('xxx', payload)` | 別在頁面用 `useState` 自己刻；讀取用 `getPayload('xxx')`，關閉用 `closeFakePage('xxx')`（只關這一頁）；`FakePageProvider` 的 `emptyPayloads` 要補新頁 |
-| 串接名單上鎖 API | 先讀 `docs/api/2026-10-17-list-lock-mock.md`（含前端備註），再照「新 API endpoint」流程新增 `/creator/*` | 需 `Idempotency-Key`（每次操作一把、重試沿用）；request 不可有 `null` 或未定義欄位；上鎖方式用 `ListLockMethod`（字串），**不要**擴充 `ListType`（BE `type` 只有 1／2） |
+| 串接名單上鎖 API | 先讀 `docs/api/2026-11-21-integration-list.md`、`2026-11-21-flows.md`（契約），再看 `docs/api/2026-10-17-list-lock-mock.md` 的前端備註；照「新 API endpoint」流程新增 `/creator/*` | 沒有 `Idempotency-Key`、`editToken`（2026-11-24 BE 移除）；timeout／500 先回讀再決定重送，不自動重試；request 不送 `null` 或未定義欄位；上鎖方式用 `ListLockMethod`（字串），**不要**擴充 `ListType`（BE `type` 只有 1／2） |
 | 新 Form | 用 `react-hook-form` + zod schema（放 `types/common.ts`）+ `useFormErrorHandler` | Draft 用 `useIdle({ watch })` + LocalStorage |
 | 切換 / 新增語言 | `Language` enum、`lingui.config.js` `locales`、`src/locales/<locale>/messages.po` | `WatchLocale` 已處理 key reset |
 | 改變 LocalStorage 結構 | 更新 `STORAGE_VERSION`（= package.json 版本）+ 必要時在 `checkAndMigrateStorage` 加遷移程式 | 版本不符會直接 `localStorage.clear()` |
@@ -547,19 +551,21 @@ export const useXxx = (options: UseXxxOptions) => {
     - 已知缺口（等設計稿）：建立名單時，設定完成後沒有入口回到設定頁修改題目，只能關掉再打開開關。
     - Feature toggle `FEATURES.listLock`（§10）：用來切換新舊 API，開發與測試上鎖功能。
   - **建立名單已接新 API（2026-11-03，階段 4）**：
-    - `POST /creator/lists`：schema 在 `src/api/schemas/creatorLists.ts`。request 是 strict，因為 BE 不接受 null 和未定義欄位。contract 在 `src/api/contracts/creatorLists.ts`，query client 在 `src/api/query/creatorLists.ts`。
+    - `POST /creator/lists`：schema 在 `src/api/schemas/creatorLists.ts`。request 是 strict，避免送出非預期欄位（BE 2026-11-21 起把 null 視為省略、忽略未知欄位）。contract 在 `src/api/contracts/creatorLists.ts`，query client 在 `src/api/query/creatorLists.ts`。
+      - response（2026-12-10 更新）：BE 文件寫只回 `lock.method`，但實際上密碼上鎖的建立會多回 `password`（id／status／明碼密碼／capacity，和 GET 編輯設定的 `password` 同一個 `creatorPasswordSchema`）。schema 用 `nullish`，因為還沒確認問答或未上鎖時是省略還是 `null`，以及 PATCH 是否也回傳（`patchResponse` 共用同一個 schema）。回應含明碼密碼，不要寫進 log。e2e mock 的建立也會回 `password`。
+      - 建立成功的 drawer（2026-12-11）：`ListCreatedDrawer` 在名單頁（`[userCode]/list/[id]/_components/`），只在密碼／問答上鎖時顯示一次。建立頁把 `{ listID, method, password }` 寫進 `useCommonStore.createdLockedList`，再導到名單頁；drawer 確認是擁有者且 `listID` 相符後取用，並立刻從 store 清掉。密碼不持久化，也不放網址或 localStorage，所以重新整理後不再顯示，之後到編輯頁查。
     - `toCreatorListPostRequest`（`hooks/api/lists/`）：把表單值轉成 request。title 去掉首尾空白；`coverImage: null`、`categoryID: 0`、`lock` 為 none 時都不送。
-    - `usePostCreatorList`：送出時自動帶 `Idempotency-Key`（`src/lib/idempotency.ts`）。重送同一份內容沿用原 key，內容改變或成功後才換新 key。
+    - `usePostCreatorList`：原本帶 `Idempotency-Key`，2026-11-24 BE 移除後一併刪除（`src/lib/idempotency.ts` 已刪）。
     - 建立後的快取更新抽成 `applyCreatedListToCaches`，新舊 hook 共用。
     - Form 的 `completedCallback` 傳完整表單值（含 `lock`），由呼叫端決定送哪個 API：
       - 建立頁：`FEATURES.listLock` 開啟走新 API，關閉用 `ListBaseSchema.parse` 去掉 `lock` 後走舊 API。
-      - 編輯頁：一律去掉 `lock` 後走舊 PUT（PATCH 在階段 5）。
+      - 編輯頁：`FEATURES.listLock` 開啟走 `PATCH /creator/lists/:id`（`toCreatorListPatchRequest`，2026-11-30），關閉用 `ListBaseSchema.parse` 去掉 `lock` 後走舊 PUT。
     - BE mock 的 `content.id` 固定回 fixture ID，舊的 `GET /lists/:id` 找不到它，所以接 dev BE 建立後導向名單頁會是 not-found；e2e 的 mock server 會真的存名單，所以不受影響。
-  - **編輯模式（2026-10-30 開始，骨架）**：`ListForm` → `VisibilityFields` → `LockConfigFakePage` 往下傳 `isEdit`。名單上過鎖時（`hasLockHistory` prop，編輯頁 → `ListForm` → `VisibilityFields` → `LockConfigFakePage`），設定頁才顯示「更換上鎖方式」（開 `EditLockTypeDrawer`，`DrawerIds.RESET_UNLOCK_DRAWER_ID`）與「解除上鎖」（尚未接 onClick）。
+  - **編輯模式（2026-10-30 開始，骨架）**：`ListForm` → `VisibilityFields` → `LockConfigFakePage` 往下傳 `isEdit`。名單上過鎖時（`hasLockHistory` prop，編輯頁 → `ListForm` → `VisibilityFields` → `LockConfigFakePage`），設定頁才顯示「更換上鎖方式」（開 `EditLockTypeDrawer`，`DrawerIds.RESET_UNLOCK_DRAWER_ID`）與「解除上鎖」（開 `TurnOffLockDrawer`，確認後關掉設定頁並把 `lock` 改成 none）。
     - `EditLockTypeDrawer`：選擇放在子元件 `ResetUnlockContent` 的 state。drawer 關閉時內容 unmount，所以每次打開都是「保留」；按「確認設定」才由 `onConfirmReset` 寫入 form 的 `resetReadPermissions`。
-    - 上過鎖的判斷：`hasLockHistory(settings)`，`method` 不是 none，或 `password` / `question` 不是 null。編輯頁在 `FEATURES.listLock` 開啟時打 `useGetCreatorList`，目前只用來判斷這件事；關閉時視為從未上過鎖。
+    - 上過鎖的判斷：`hasLockHistory(settings)`，`method` 不是 none，或 `password` / `question` 不是 null。編輯頁的表單資料依 toggle 切換來源（2026-11-30）：`FEATURES.listLock` 開啟時用 `useGetCreatorList`（也用來判斷上過鎖），關閉時用舊 `useGetListInfiniteIdeas`，經 `toEditSettingsFromList` 轉成相同形狀並視為從未上過鎖。送出也依 toggle：開啟走 `usePatchCreatorList`，關閉走舊 PUT（body 用 `ListBaseSchema.parse`，不含 `lock`）。`ListForm` 的 `lock` 預設值由 `toListFormLock(defaultListInfo)` 帶入名單目前的上鎖設定；從 none 開始的話，PATCH 會把上鎖名單誤送成解除上鎖。
     - `GET /creator/lists/:id` 的 404 已加進 `STATUS_WHITELIST`：BE mock 只認 fixture ID，其他名單查不到時不彈 toast，視為從未上過鎖。
-  - **編輯名單 API 層（2026-11-05，階段 5a）**：編輯頁只用 GET 判斷是否上過鎖，送出仍走舊 PUT。
+  - **編輯名單 API 層（2026-11-05，階段 5a；2026-11-30 編輯頁已改用 PATCH 送出）**：
     - schema / contract / query 在 `creatorLists.ts`：
       - `GET /creator/lists/:listId`（§6）。
       - `PATCH /creator/lists/:listId`（§7）。request 是 strict；`lock` 有提供時，`resetReadPermissions` 必填。
@@ -570,13 +576,55 @@ export const useXxx = (options: UseXxxOptions) => {
       - 基本欄位全送。
       - `coverImage: null`、`categoryID: 0` 不送，等於沿用原值。
     - hooks：
-      - `useGetCreatorList`：query key `listsKeys.editSettings`。`staleTime: 0`，`refetchOnMount: 'always'`，避免用到舊的 `editToken`。
-      - `usePatchCreatorList`：帶 `Idempotency-Key`。快取更新和 `usePutList` 共用 `applyUpdatedListToCaches`。
+      - `useGetCreatorList`：query key `listsKeys.editSettings`。`staleTime: 0`，`refetchOnMount: 'always'`，每次進入取最新設定與名額。
+      - `usePatchCreatorList`：快取更新和 `usePutList` 共用 `applyUpdatedListToCaches`。
       - `useIncreasePasswordCapacity`：只用回應改寫編輯設定的快取，不 invalidate，因為 mock 重抓會回到額滿。
+        - 呼叫端：`PasswordConfigSection` 的「新增 10 個名額」（額滿才可按，`expectedLimitCount` 傳目前的 `limitCount`）。
+        - **待修（2026-12-10 記錄，依程式推斷，尚未實測）**：hook 是照舊 mock 寫的，和 BE 2026-11-21 契約（`integration-list.md` §8、`flows.md` §4）不一致：
+          1. 按鈕在請求中沒有停用。第一個請求回來前再點，會送出相同的 `expectedLimitCount`，後端回 409 `CAPACITY_CONFLICT`；`StatusErrorMessageI18n` 沒有 409，攔截器會彈「錯誤409，請聯繫客服。」
+          2. 真的衝突時（例如另一台裝置已加額）回 409，hook 不重抓設定，畫面仍顯示額滿、按鈕仍可按，再按還是 409。
+          3. 逾時、5xx、斷線時無法確定有沒有加成功，hook 不重抓，畫面可能和後端不一致。契約要求先重抓 creator 設定，再決定是否重送。
+          4. 成功時沒有問題：用回應的 `capacity` 改寫 `editSettings` 快取，`lockSummary` 跟著更新，按鈕因不再額滿而停用。
+        - 建議修法：409／5xx／斷線時重抓 `editSettings`（沿用 `shouldRereadAfterUnlockError`）；這支 API 的 409 加進 `STATUS_WHITELIST`，由 `PasswordConfigSection` 彈專用文案；請求中停用按鈕；hook 改成 §4.5 形狀；補單元測試、e2e mock 與 spec。
     - `resetReadPermissions` 是 `ListFormSchema` 的欄位（預設 `false`），`toCreatorListPatchRequest(values, original)` 從表單值讀。
     - `lock` 在方法改變、題目改變，或 `resetReadPermissions` 為 `true` 時送；`question` 只在題目改變時放。只重置資格時送原方法 + `true`。
     - 待 BE 確認：送同一個方法是否只重置資格、不換密碼或題目；解除上鎖後 GET 是否仍回傳 `password` / `question`。
-  - **尚未串接**：編輯頁改用 PATCH 送出、用 GET 帶入上鎖設定、題目歷史與回答、標已讀 POST 不帶 body（`c.noBody()`）、讀者解鎖；e2e mock 目前只有 `POST /creator/lists` 和 `GET /creator/lists/:id`。
+  - **讀者看上鎖名單（2026-11-20，UI 流程；解鎖 API 2026-11-27 接上）**：
+    - `[userCode]/list/[id]/client.tsx` 依狀態決定是否顯示 `LockedHintDrawer`：上鎖且 `access.canViewContent` 為 false，沒開 LoginDrawer、沒開 `unlockList` FakePage 時一律顯示，所以關掉 LoginDrawer 或解鎖頁後會重新出現。
+    - 未登入按「解鎖名單內容」：寫入 `useCommonStore.pendingUnlockList`（不持久化），開 LoginDrawer，標題改為「想解鎖？ 先來登入！」。沒登入就關掉時清掉。
+    - 登入後由 `resolvePostLoginRoute`（`src/lib/postLoginRoute.ts`）分流：
+      - 不是從上鎖名單來的：照舊導 `/discovery`。
+      - 新用戶：`isCompletingProfile: true`，導 `/user/edit` 並開 `CompleteProfileDrawer`；「儲存」成功回名單開解鎖頁，「關閉」清狀態回名單。沒儲存就用上一頁或 header 離開，再進名單頁時視為放棄、清狀態（名單頁 mount 時檢查），否則名單頁會沒有解鎖入口。
+      - 舊用戶：留在名單，名單頁開解鎖頁。
+    - 新用戶判斷用 `POST /auth/google` 的 `content.isNewUser`（BE 2026-11-21 新增，尚未部署；缺欄位時視為舊用戶）。只有建立會員的那次登入為 `true`。
+    - 登入成功的同一個 handler 內不能用 `navigateTo.editUser`：`withAuth` 讀的是 render 當下的 `isLoggedIn`（仍是 false），會再開 LoginDrawer。改用不包 `withAuth` 的 `navigateTo.completeProfile`。
+    - e2e：`locked-list.spec.ts`（mock 的 103 為 userb 的密碼上鎖名單，非擁有者 `canViewContent: false`）。登入後的分支（L7 新用戶、L8 舊用戶、L9 新用戶中途離開）把 Google 登入 script 換成假按鈕、攔截 `/auth/google`，不碰真的 Google。
+  - **讀者解鎖（2026-11-27）**：
+    - API 層：`listsSchema.unlockRequest`（密碼／問答 `discriminatedUnion` + strict；回答用 `LockAnswerSchema`，去首尾空白後 1～350 code point；密碼不去空白）、`postUnlockContract`、`listsQuery.unlock`。
+    - `usePostUnlockList({ listID })`：ts-rest client 不驗證 body，送出前先 `unlockRequest.parse`。成功不回內容，`invalidateUnlockedListCaches` 重抓名單與 ideas 後才呼叫 `onSuccess`。失敗時 409、5xx、斷線都重抓名單（`shouldRereadAfterUnlockError`），不自動重送。
+    - 錯誤碼：`ListApiErrorCode`；`getErrorStatus`／`getErrorCode`（`src/lib/apiError.ts`）。unlock 的 403／409 在 `STATUS_WHITELIST`，由 `UnlockFakePage` 依 error.code 顯示文案：`INVALID_PASSWORD`、`CAPACITY_FULL` 用 `ErrorDrawer`，其他用 toast（2026-12-11）。`ErrorDrawer` 的內文可用 `\n` 換行。
+    - 上鎖提示的名額文案用 `getCapacityHint`（`src/lib/lockCapacity.ts`）：只有密碼有名額；`hasUsedCapacity` 的讀者不提示額滿。
+    - 名單頁的 effect：`isLockedForMe` 為 false 時關掉提示與解鎖頁，確定可看內容時清掉 `pendingUnlockList`。`closeFakePage` 在頁面沒開時回傳原 state，否則這個每次 render 都執行的 effect 會無限 render。
+    - e2e：mock 新增 `POST /lists/:id/unlock`（密碼 `MOCK_LIST_PASSWORD`）與 usera 的問答上鎖名單 104；`locked-list.spec.ts` L4（密碼解鎖）、L5（擁有者不會看到提示閃一下）、L6（名額已滿的 ErrorDrawer）。
+  - **題目歷史與回答 API 層（2026-11-30）**：`creatorLists.ts` 的 `getQuestions`／`getAnswers`（offset／limit 分頁，limit 1～100，回應頂層有 `offset`／`limit`／`totalElements`）與 `markAnswersRead`（`body: ContractNoBody`，不送 body）。回答者會員查無資料時 `displayName` 為「已刪除會員」、`userCode` 為空字串，點擊前要判斷。GET answers 不清未讀，BE 建議先 POST read 再 GET；回答沒有逐筆的已讀欄位，所以前端先查後標不影響畫面。
+    - `useReplyFeed`（`hooks/api/lists/`，2026-12-01）：給回覆列表的 virtual list（`react-virtual-sortable` 只吃一維陣列）。
+      - 一支 `useInfiniteQuery`（key `listsKeys.replyFeed`，`staleTime: 0`，每次打開重抓），一頁 = 某一題的一頁回答（20 筆）。題目頁用 `getQuestions.fetchQuery` 取（key `listsKeys.lockQuestionsPage`），同一題目頁只打一次。
+      - 換題與攤平是純函式（`replyFeed.ts` 的 `getNextReplyFeedParam`／`toReplyFeedItems`）：這題回答抓完就換下一題，換題的頁一定帶題目標頭，所以 0 則回覆的題目也會新增項目；某題後段的回答頁回 0 筆（回答被刪）時，`loadReplyFeedPage` 在同一次抓取內接著抓下一題，捲到底不會卡住。抓取期間有新回答時 offset 位移會重複，`toReplyFeedItems` 以 key 去重（被刪時可能漏幾筆，是 offset 分頁的限制）。
+      - 關閉時 `clearReplyFeedCaches` 清掉 feed 與題目頁（key 前綴 `listsKeys.lockQuestions`），重開只抓第一頁，標題數字不會是舊的。
+      - `select` 輸出 `ReplyFeedItem[]`（`kind: 'question' | 'answer'`，`key` 前綴 `q-`／`a-`，可直接當 `dataKey`）。
+      - `markQuestionRead(questionID)`：呼叫 `usePostMarkAnswersRead`，同一次打開每題只送一次（Set 去重，關閉時清空）。
+    - `usePostMarkAnswersRead`（`mutate(listID, questionID)`，`useCallback` 穩定）：成功後由 `applyAnswersReadToCaches` 把 `editSettings` 快取的 `answerSummary.unreadCount` 改成 0（只在標的是目前題目時），不重抓設定也不重抓回答。
+    - 編輯頁只在第一次拿到資料時帶入表單（`setListCoverDraft((prev) => prev ?? list)`），之後重抓或改快取不會 reset 表單、丟掉未存的修改；送出時也不能改 `listCoverDraft`，否則失敗後上鎖設定會被還原、「完成」不能按（2026-12-11 修正）；密碼名額與回覆數改由 `ListForm` 的 `lockSummary` prop 傳最新值。
+    - `ReplyListFakePage`（建立／編輯都掛；建立時 listID 為空，不查 API，顯示 0 則回覆）用 `useReplyFeed` 列出所有題目（含 `inactive` 舊題目）與回答（2026-12-02）：
+      - virtual list 在子元件 `ReplyFeedList`，用 `next/dynamic`（`ssr: false`）載入：`react-virtual-sortable`（sortable-dnd）載入模組時就讀 `document`，直接 import 會讓 `/list/create` 預渲染失敗。
+      - 捲動區是頁面自己的 div（`scroller` prop），捲到底由 `onBottom` 抓下一頁。`onBottom` 只在捲動時觸發，所以內容撐不滿捲動區時，頁面的 effect 會自己接著抓下一頁，否則目前題目回答少時永遠看不到舊題目。抓下一頁失敗（`isFetchNextPageError`）就停，否則會一直重打 API（2026-12-11 修正）。
+      - 空狀態：所有頁都載入後仍沒有任何回答。
+      - 標題「收到 N 則回覆」暫時只算第一題（目前題目）的 `answerCount`，TODO 等 BE 補欄位後改為全部題目。題目可見偵測做好前，暫時在打開時對目前題目呼叫 `markQuestionRead`。
+      - `ReplyFeedList` 依 `item.kind` 分成 `QuestionRow`／`AnswerRow`。回答列 testid `reply-question`／`reply-answer`／`reply-answer-user`（頭像與名稱，可點）／`reply-answer-user-code`。頭像用 `Avatar`，已刪除會員（`profileImage`／`userCode` 為空字串）顯示 fallback、不顯示 `@`。
+      - 點頭像與名稱進個人頁；已刪除會員改導 `/error?reason=deleted-user`（`navigateTo.error(ErrorPageReason.DELETED_USER)`，2026-12-04），錯誤頁顯示「此個人檔案可能已不存在或連結有誤」。沒帶或不認得的 `reason` 維持預設文案。`/error` 是靜態頁，page 的 `searchParams` prop 在 build 時固定為空，所以文案在 client 用 `useSearchParams` 讀（包 `Suspense`）。新增原因代碼加在 `constants/routes.ts` 的 `ErrorPageReason`。
+      - 題目與回答的 `createdAt` 用 `components/LocalDate` 顯示（2026-12-03）。`parsePostgresDate` 也能解析 ISO 8601，`getLocalDateParts` 沿用它，兩種 BE 格式都可以；它是寬鬆解析，怪異字串可能被猜成某個日期。
+      - 回答列的追蹤用共用元件 `components/FollowButton`（`UserConnectionRow` 也改用它，2026-12-03）。seed 只在 store 沒有紀錄時寫入 confirmed：virtual list 捲回畫面會重新 mount，每次覆寫會把追蹤成功後的 confirmed 蓋回舊值，之後取消追蹤會被 `useFollowAction` 略過、不送 API。
+  - **尚未串接**：回答列的正式設計、題目出現在畫面時標已讀；e2e mock 有 `POST /creator/lists`、`GET`／`PATCH /creator/lists/:id`、題目／回答／標已讀（104 有目前題目 1 則與舊題目 2 則回覆，其中 1 則為已刪除會員；`list-edit` 驗證全部列出，以及從回答列追蹤 userb）、`POST /lists/:id/unlock`。
   - **待 BE 回覆**：新舊 API（`/lists` ↔ `/creator/lists`）的切換時程。Mock 資料由 BE API 直接提供，文件 §15 的 `.http` / `.json` 不會放進 repo。
 - **FakePage payload 型別**：**【✅ 已修 — 2026-10-27】** 原本 context 的 `payload` 是所有頁面 payload 的聯集，讀取端拿不到正確型別（`npm run tsc` 9 個錯誤）。改為 `FakePagePayloads`（每個 pageType 各存一份 payload）+ `getPayload(pageType)`，以 key 取值直接得到對應型別，全程沒有 `as`。Provider 用 `satisfies FakePagePayloads` 檢查更新後的結構；注意泛型 computed key（`[pageType]`）會被視為 index signature，`satisfies` 擋不住錯誤的值，型別安全來自 `openFakePage` 參數 `data?: FakePagePayloadMap[T]`。（曾考慮把「頁面 + payload」放進單一聯集 state，但泛型 `{ page: T; data }` 無法指定給聯集型別，一定得用 `as`，故不採用。）
 - **id 型別分岔**：`src/api/schemas/**` 所有 id 已統一 `z.string()`，但 `src/types/User/index.ts` 等 legacy type 仍是 `id: number`，邊界處散落 `String(...)` 轉換。legacy hooks 刪除後一併收斂 legacy types。
@@ -593,6 +641,7 @@ export const useXxx = (options: UseXxxOptions) => {
 |---|---|---|---|
 | `isFollowing` | `[userCode]/page.tsx` + `list/[id]/page.tsx` 的 `userInfo` hydration | 兩處 hydration 整段移除；`HeroSection` / `BackToUserHeader` / `list/[id]/client.tsx` 三個 seed effect 補 `!isLoggedIn` + `=== undefined` 雙守衛 | ✅ `3144d71` |
 | `isLiked` | `list/[id]/page.tsx` 的 `infiniteIdeas` hydration | hydration 前 strip `isLiked` 設 `undefined`（內容欄位保留，FCP 不損失）；like seeder 補同款雙守衛；已登入且 `isLiked === undefined` 時觸發一次帶 token `refetch()` | ✅ 2026-07-30 |
+| `access`（`canViewContent` / `isOwner`） | `list/[id]/page.tsx` 的 `infiniteIdeas` hydration（匿名 SSR 對上鎖名單回 `canViewContent: false`） | hydration 前 strip `access` 設 `undefined`；`client.tsx` 以 `ListAccess \| undefined` 讀取，上鎖且 `access` 未知時不顯示提示也不顯示按讚列，並觸發一次 `refetch()`；追蹤／建立按鈕改為 `access?.isOwner === false` 才顯示 | ✅ 2026-11-27 |
 
 **後續衍生 bug — 依附 per-user 欄位的計數（2026-07-31）**：
 
@@ -712,4 +761,14 @@ const likeCount = useMemo(() => {
 - 2026-11-10：FakePage 改為可疊加（`openedPages` 清單），`closeFakePage(pageType)` 只關指定的頁面且 `pageType` 必填；新增 `replyList`（問答設定頁的回覆列表，疊在 `lockConfig` 上）；`list-visibility` 新增 V11（§4.1、§8、§12、§13 同步）。
 - 2026-11-06：上鎖階段 5a-3 — 編輯頁在 `FEATURES.listLock` 開啟時用 `useGetCreatorList` 判斷名單是否上過鎖（`hasLockHistory`），從未上過鎖就不顯示 `EditLockTypeDrawer` 和「更換上鎖方式／解除上鎖」；drawer 的選擇改為暫存，每次打開都是「保留」，按確認才寫入 form；這支 GET 的 404 加進 `STATUS_WHITELIST`；e2e mock 新增 `GET /creator/lists/:id`，`list-edit` 新增 3 條（§13 同步）。單元測試 16 檔 96 個。
 - 2026-11-13：單元測試搬到 `tests/unit/`（鏡像 `src/`，`contract.test.ts` 依 schema 拆成 4 檔），`tsconfig.app.json` / `lint` / `vitest.config.ts` 同步；`docs/handoff/`、`docs/superpowers/` 移出 Git，本文件不再連到這兩個資料夾。上鎖：關閉上鎖與切成隱藏前的確認 drawer、疊加 FakePage 的觸控誤關修正、e2e V12（§3、§8、§11、§13 同步）。
+- 2026-11-24：對齊 BE 2026-11-21 新契約（`docs/api/2026-11-21-*.md`）：移除 `Idempotency-Key`（刪 `src/lib/idempotency.ts`）與 `editToken`；`GET /lists/:id` 的 `lock.password`／`lock.question` 改為物件（含 ID 與名額 `capacity`），移除 `lock.token`；`capacitySchema` 移到 `api/schemas/common.ts` 共用。e2e mock 同步（§12、§13 同步）。
+- 2026-11-27：讀者解鎖接上 `POST /lists/:id/unlock`（schema / contract / `usePostUnlockList` / 錯誤碼文案 / 名額提示）；§13.1 補 `access` 的 hydration strip；`closeFakePage` 沒開啟時不改 state；`GET /lists/:id` schema 對齊實際回應（PostgreSQL 時間字串、idea 預覽沒有 `externalLink`、頭像為 data URL）。e2e 新增 L4／L5（§13、§13.1 同步）。
+- 2026-11-30：編輯名單在 `FEATURES.listLock` 開啟時改送 `PATCH /creator/lists/:id`，關閉時照舊 PUT；編輯頁資料來源同樣依 toggle 切換；`ListForm` 的 `lock` 由 `toListFormLock` 帶入目前設定。e2e mock 新增 PATCH，`list-edit` 改斷言 PATCH，flags-off 新增 F2（舊 PUT）（§10、§13 同步）。
+- 2026-12-03：回覆列表接上 virtual list 與追蹤按鈕（共用元件 `components/FollowButton`，`UserConnectionRow` 一併改用）；lint warning 門檻 27 → 26，§11 寫明門檻只可調低、不可調高；新增 `components/LocalDate` 與 `getLocalDateParts`（§3、§11、§13 同步）。
+- 2026-12-04：回覆列表點已刪除會員導向 `/error?reason=deleted-user`，錯誤頁依 `ErrorPageReason` 顯示專用文案；`list-edit` 新增對應 e2e（§13 同步）。
+- 2026-12-10：記錄 `useIncreasePasswordCapacity` 與新契約不一致的情況（連點與衝突的 409、失敗後不重抓設定）及建議修法（§13）。另依 BE 實際回應，`POST /creator/lists` 的 response schema 加上 `password`（密碼上鎖時才有，§13）。
+- 2026-12-11：建立上鎖名單的成功 drawer（`ListCreatedDrawer`）移到名單頁，經 `useCommonStore.createdLockedList` 帶資料；`list-create` 新增對應 e2e（§13）。
+- 2026-12-11：新用戶沒完成個人檔案就離開時，名單頁會卡住、沒有解鎖入口，已修正；`locked-list` 新增登入後流程 L7～L9（§13）。
+- 2026-12-11：解鎖失敗的密碼錯誤與名額已滿改用 `ErrorDrawer` 提示；`locked-list` 改 L4、新增 L6（§13）。
+- 2026-12-11：提交前自我檢查修正：編輯名單送出失敗會還原上鎖設定、回覆列表抓下一頁失敗會一直重打 API；`list-edit` 新增對應 e2e（§13）。
 若日後架構大幅變動，請以 PR 更新本文件對應段落，避免被當作可信來源誤導後續工程師或 AI。
