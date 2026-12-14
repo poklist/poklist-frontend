@@ -1,3 +1,4 @@
+import { IErrorDrawerMessage } from '@/components/ErrorDrawer';
 import { useFakePage } from '@/components/FakePage/useFakePage';
 import {
   Button,
@@ -10,13 +11,22 @@ import IconLeftArrowThin from '@/components/ui/icons/LeftArrowThinIcon';
 import IconUnlock from '@/components/ui/icons/UnlockIcon';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ListLockMethod } from '@/enums/Lists/index.enum';
+import { ListApiErrorCode, ListLockMethod } from '@/enums/Lists/index.enum';
+import { MessageType } from '@/enums/Style/index.enum';
+import { usePostUnlockList } from '@/hooks/api/lists/usePostUnlockList';
+import { toast } from '@/hooks/useToast';
+import { getErrorCode, getErrorStatus } from '@/lib/apiError';
+import useCommonStore from '@/stores/useCommonStore';
+import { LockAnswerSchema } from '@/types/common';
 import { t, Trans } from '@lingui/macro';
 import Image from 'next/image';
 import React, { useEffect, useRef, useState } from 'react';
 
 interface UnlockListFakePageProps {
-  lockMethod: ListLockMethod;
+  listID: string;
+  lockMethod: ListLockMethod.PASSWORD | ListLockMethod.QUESTION;
+  passwordID?: string;
+  questionID?: string;
   listOwnerProfileImage: string;
   listOwnerDisplayName: string;
   userProfileImage: string;
@@ -25,7 +35,10 @@ interface UnlockListFakePageProps {
 }
 
 const UnlockListFakePage = ({
+  listID,
   lockMethod,
+  passwordID,
+  questionID,
   listOwnerProfileImage,
   listOwnerDisplayName,
   userProfileImage,
@@ -34,13 +47,79 @@ const UnlockListFakePage = ({
 }: UnlockListFakePageProps) => {
   const { isOpen, closeFakePage } = useFakePage();
   const open = isOpen('unlockList');
+  const { setErrorDrawerMessage } = useCommonStore();
+
+  const [value, setValue] = useState('');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // 依 error.code 決定文案（docs/api/2026-11-21-integration-list.md §8）。
+  // 密碼錯誤、名額已滿用 ErrorDrawer；其他回 null，改用 toast
+  const getUnlockErrorDrawerMessage = (
+    code: string | undefined
+  ): IErrorDrawerMessage | null => {
+    switch (code) {
+      case ListApiErrorCode.INVALID_PASSWORD:
+        return {
+          title: t`密碼輸入錯誤！`,
+          content: t`此份上鎖名單必須輸入正確的密碼才能完整開啟。`,
+        };
+      case ListApiErrorCode.CAPACITY_FULL:
+        return {
+          title: t`動作慢了！解鎖名額已全滿了！`,
+          content: [
+            t`這份名單太搶手了，暫時無法解鎖。`,
+            t`敲敲創作人請他加開名額，晚點再回來看看吧。`,
+          ].join('\n'),
+        };
+      default:
+        return null;
+    }
+  };
+
+  // 成功後 hook 已重抓名單，名單頁會因可以看內容而關掉這一頁
+  const { mutate: unlock, isPending } = usePostUnlockList({
+    listID,
+    onSuccess: () =>
+      toast({
+        title: t`成功解鎖！立即查看完整名單。`,
+        variant: MessageType.SUCCESS,
+      }),
+    // 403／409 在 STATUS_WHITELIST，攔截器不彈 toast，由這裡提示；400／500 交給攔截器
+    onError: (error) => {
+      const status = getErrorStatus(error);
+      if (status !== 403 && status !== 409) return;
+      const code = getErrorCode(error);
+      const drawerMessage = getUnlockErrorDrawerMessage(code);
+      if (drawerMessage) {
+        setErrorDrawerMessage(drawerMessage);
+        return;
+      }
+      const isLockStateChanged = code === ListApiErrorCode.LOCK_STATE_CHANGED;
+      // 題目或方法已換：hook 已重抓名單，舊的輸入不再適用
+      if (isLockStateChanged) setValue('');
+      toast({
+        title: isLockStateChanged
+          ? t`名單的上鎖方式已更新，請重新解鎖`
+          : t`無法解鎖這份名單`,
+        variant: MessageType.ERROR,
+      });
+    },
+  });
 
   const onClosePage = () => {
     closeFakePage('unlockList');
   };
 
-  const [value, setValue] = useState('');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // 關閉後清掉輸入，下次打開從空白開始（也避免密碼留在畫面上）
+  useEffect(() => {
+    if (!open) setValue('');
+  }, [open]);
+
+  // 密碼原樣比對；回答去首尾空白後 1～350 字（LockAnswerSchema）。ID 缺少時不能送
+  const canSubmit =
+    lockMethod === ListLockMethod.PASSWORD
+      ? !!passwordID && value.length > 0
+      : !!questionID && LockAnswerSchema.safeParse(value).success;
 
   // scrollHeight 是整數，placeholder 與文字可能捨入到不同值（差 1px）。
   // 所以只用它估算行數，高度再用精確的行高、padding、邊框算回來（box-sizing 是 border-box）。
@@ -70,6 +149,16 @@ const UnlockListFakePage = ({
   ) => {
     const newValue = event.target.value;
     setValue(newValue);
+  };
+
+  const onUnlock = () => {
+    if (!canSubmit || isPending) return;
+    if (lockMethod === ListLockMethod.PASSWORD && passwordID) {
+      unlock({ method: lockMethod, passwordID, password: value });
+    }
+    if (lockMethod === ListLockMethod.QUESTION && questionID) {
+      unlock({ method: lockMethod, questionID, answer: value });
+    }
   };
 
   return (
@@ -130,6 +219,7 @@ const UnlockListFakePage = ({
                     {userDisplayName}
                   </div>
                   <Textarea
+                    data-testid="unlock-input"
                     ref={textareaRef}
                     value={value}
                     onChange={onInput}
@@ -140,6 +230,7 @@ const UnlockListFakePage = ({
                 </div>
               ) : (
                 <Input
+                  data-testid="unlock-input"
                   value={value}
                   onChange={onInput}
                   placeholder={t`在此輸入...`}
@@ -147,7 +238,9 @@ const UnlockListFakePage = ({
                 />
               )}
               <Button
-                disabled={value.length <= 0}
+                onClick={onUnlock}
+                data-testid="unlock-submit"
+                disabled={!canSubmit || isPending}
                 variant={ButtonVariant.BLACK}
                 shape={ButtonShape.ROUNDED_FULL}
                 size={ButtonSize.H40}

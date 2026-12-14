@@ -14,7 +14,8 @@ export const userBriefSchema = z.object({
   id: z.number().int().nonnegative(),
   displayName: z.string(),
   userCode: z.string(),
-  profileImage: z.string().base64().or(z.literal('')), // FUTURE: base64 check
+  // 實際回應是 data URL（data:image/png;base64,...）或空字串，不是純 base64
+  profileImage: z.string(),
 });
 
 export const socialLinkSchema = z.object({

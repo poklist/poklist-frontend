@@ -1,6 +1,6 @@
 'use client';
 
-import { GetListsResponse } from '@/api/query/lists';
+import { GetIdeasUnderListResponse } from '@/api/query/ideas';
 import IdeaList, {
   DropEvent,
 } from '@/app/[userCode]/list/[id]/reorder/_components/IdeasList';
@@ -27,7 +27,7 @@ const ReorderIdeaPage: React.FC = () => {
 
   const { me } = useUserStore();
   const [ideasDraft, setIdeasDraft] =
-    useState<GetListsResponse['content']['ideas']>();
+    useState<GetIdeasUnderListResponse['ideas']>();
   const [isOrderModified, setIsOrderModified] = useState(false);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
@@ -50,7 +50,7 @@ const ReorderIdeaPage: React.FC = () => {
 
     const newIdeas = data.pages
       .flatMap((page) => page.ideas)
-      .filter((idea): idea is GetListsResponse['content']['ideas'][number] =>
+      .filter((idea): idea is GetIdeasUnderListResponse['ideas'][number] =>
         Boolean(idea)
       );
 
@@ -65,7 +65,7 @@ const ReorderIdeaPage: React.FC = () => {
 
   const onReorder = withAuth(
     useCallback(
-      (event: DropEvent<GetListsResponse['content']['ideas'][number]>) => {
+      (event: DropEvent<GetIdeasUnderListResponse['ideas'][number]>) => {
         if (!event.changed) return;
         setIdeasDraft(event.list);
         setIsOrderModified(true);

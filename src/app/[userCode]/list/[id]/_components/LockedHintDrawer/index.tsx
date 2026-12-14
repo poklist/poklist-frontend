@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/button';
 import IconRightArrowSave from '@/components/ui/icons/RightArrowSaveIcon';
 import { DrawerIds } from '@/constants/Drawer';
+import { CapacityHint } from '@/lib/lockCapacity';
 import useCommonStore from '@/stores/useCommonStore';
 import { Trans } from '@lingui/macro';
 import Image from 'next/image';
@@ -19,7 +20,8 @@ interface LockedHintDrawerProps {
   listOwnerUserCode: string;
   profileImage: string;
   displayName: string;
-  // 已額滿/即將額滿
+  // 已額滿／即將額滿；null 不顯示（getCapacityHint）
+  capacityHint: CapacityHint | null;
 }
 
 const LockedHintDrawer = ({
@@ -28,6 +30,7 @@ const LockedHintDrawer = ({
   listOwnerUserCode,
   profileImage,
   displayName,
+  capacityHint,
 }: LockedHintDrawerProps) => {
   const { setIsLoginDrawerOpen, setPendingUnlockList } = useCommonStore();
   const { openFakePage } = useFakePage();
@@ -80,7 +83,16 @@ const LockedHintDrawer = ({
               <Trans>解鎖名單內容</Trans>
               <IconRightArrowSave width={10} height={8} />
             </Button>
-            <Trans>解鎖名額即將額滿</Trans>
+            {capacityHint === 'full' && (
+              <div data-testid="locked-hint-capacity">
+                <Trans>解鎖名額已額滿</Trans>
+              </div>
+            )}
+            {capacityHint === 'almostFull' && (
+              <div data-testid="locked-hint-capacity">
+                <Trans>解鎖名額即將額滿</Trans>
+              </div>
+            )}
           </div>
         </div>
       }

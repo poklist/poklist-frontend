@@ -1,5 +1,6 @@
 import {
   DESC_MAX_LENGTH,
+  LOCK_ANSWER_MAX_LENGTH,
   LOCK_QUESTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
 } from '@/constants/form';
@@ -63,6 +64,15 @@ export const LockQuestionSchema = z
   .refine((question) => {
     const length = [...question].length;
     return length >= 1 && length <= LOCK_QUESTION_MAX_LENGTH;
+  });
+
+// 讀者解鎖的回答：去首尾空白後 1～350 個 Unicode code point（docs/api/2026-11-21-integration-list.md §4）
+export const LockAnswerSchema = z
+  .string()
+  .trim()
+  .refine((answer) => {
+    const length = [...answer].length;
+    return length >= 1 && length <= LOCK_ANSWER_MAX_LENGTH;
   });
 
 // 規則依 docs/api/2026-10-17-list-lock-mock.md §5

@@ -47,6 +47,11 @@ export const STATUS_WHITELIST: StatusRule[] = [
     ),
     status: [404],
   },
+  {
+    method: 'POST',
+    pattern: contractPathToRegExp(listsContract.postUnlockContract.path),
+    status: [403, 409],
+  },
 ];
 
 export const isStatusWhitelist = (

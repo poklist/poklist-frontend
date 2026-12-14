@@ -1,4 +1,4 @@
-import { GetListsResponse } from '@/api/query/lists';
+import { GetIdeasUnderListResponse } from '@/api/query/ideas';
 import { useGetInfiniteIdeasUnderList } from '@/hooks/api/ideas/useGetInfiniteIdeasUnderList';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -16,7 +16,7 @@ export const IdeaList: React.FC<IdeaListProps> = ({
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const [ideasDraft, setIdeasDraft] =
-    useState<GetListsResponse['content']['ideas']>();
+    useState<GetIdeasUnderListResponse['ideas']>();
 
   const {
     data,
@@ -55,7 +55,7 @@ export const IdeaList: React.FC<IdeaListProps> = ({
 
     const newIdeas = data.pages
       .flatMap((page) => page.ideas)
-      .filter((idea): idea is GetListsResponse['content']['ideas'][number] =>
+      .filter((idea): idea is GetIdeasUnderListResponse['ideas'][number] =>
         Boolean(idea)
       );
 

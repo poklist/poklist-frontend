@@ -1,4 +1,4 @@
-import { GetListsResponse } from '@/api/query/lists';
+import { GetIdeasUnderListResponse } from '@/api/query/ideas';
 import IconDrag from '@/components/ui/icons/DragIcon';
 import { Trans } from '@lingui/macro';
 import Image from 'next/image';
@@ -7,9 +7,9 @@ import VirtualList from 'react-virtual-sortable';
 import { SortableEvent } from 'sortable-dnd';
 
 interface IdeaListProps {
-  ideaList?: GetListsResponse['content']['ideas'];
+  ideaList?: GetIdeasUnderListResponse['ideas'];
   reorderCallback: (
-    event: DropEvent<GetListsResponse['content']['ideas'][number]>
+    event: DropEvent<GetIdeasUnderListResponse['ideas'][number]>
   ) => void;
   onBottomCallback: () => void;
   hasMore: boolean;
@@ -33,7 +33,7 @@ const IdeaListSection: React.FC<IdeaListProps> = ({
   hasMore,
 }) => {
   const onReorderIdea = (
-    event: DropEvent<GetListsResponse['content']['ideas'][number]>
+    event: DropEvent<GetIdeasUnderListResponse['ideas'][number]>
   ) => {
     if (!ideaList) return;
     reorderCallback(event);
