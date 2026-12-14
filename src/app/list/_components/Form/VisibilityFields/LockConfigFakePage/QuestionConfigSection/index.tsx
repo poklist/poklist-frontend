@@ -1,3 +1,4 @@
+import { GetCreatorListResponse } from '@/api/query/creatorLists';
 import { useFakePage } from '@/components/FakePage/useFakePage';
 import {
   Button,
@@ -11,20 +12,16 @@ import { t, Trans } from '@lingui/macro';
 import Image from 'next/image';
 
 interface QuestionConfigSectionProps {
-  isEdit: boolean;
+  answerSummary: GetCreatorListResponse['content']['answerSummary'];
   value: string;
   onChange: (value: string) => void;
 }
 
 const QuestionConfigSection = ({
-  isEdit,
+  answerSummary,
   value,
   onChange,
 }: QuestionConfigSectionProps) => {
-  // FUTURE: 編輯時改用 API 的回覆數（階段 5）；建立時尚無回覆
-  const count = isEdit ? 23 : 0;
-  const unread = isEdit ? 2 : 0;
-  // 與驗證一致：去掉首尾空白後以 code point 計算
   const length = [...value.trim()].length;
 
   const { openFakePage } = useFakePage();
@@ -72,9 +69,9 @@ const QuestionConfigSection = ({
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex justify-between text-t1 font-semibold text-black-text-01">
-          <Trans>共 {count} 則回覆</Trans>
+          <Trans>共 {answerSummary.totalCount} 則回覆</Trans>
           <div className="">
-            <Trans>{unread} 則未讀</Trans>
+            <Trans>{answerSummary.unreadCount} 則未讀</Trans>
           </div>
         </div>
         <Button

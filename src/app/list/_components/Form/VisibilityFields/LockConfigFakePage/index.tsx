@@ -1,3 +1,4 @@
+import { GetCreatorListResponse } from '@/api/query/creatorLists';
 import PasswordConfigSection from '@/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection';
 import QuestionConfigSection from '@/app/list/_components/Form/VisibilityFields/LockConfigFakePage/QuestionConfigSection';
 import { useDrawer } from '@/components/Drawer/useDrawer';
@@ -21,6 +22,9 @@ type ListLock = z.infer<typeof ListLockSchema>;
 
 interface LockConfigPageProps {
   isEdit: boolean;
+  listID: string;
+  passwordItem: GetCreatorListResponse['content']['password'];
+  answerSummary: GetCreatorListResponse['content']['answerSummary'];
   hasLockHistory: boolean;
   lock: ListLock;
   onDone: (lock: ListLock) => void;
@@ -28,6 +32,9 @@ interface LockConfigPageProps {
 
 const LockConfigFakePage: React.FC<LockConfigPageProps> = ({
   isEdit,
+  listID,
+  passwordItem,
+  answerSummary,
   hasLockHistory,
   lock,
   onDone,
@@ -37,6 +44,9 @@ const LockConfigFakePage: React.FC<LockConfigPageProps> = ({
   const lockMethod = getPayload('lockConfig')?.lockMethod;
 
   const { openDrawer } = useDrawer(DrawerIds.RESET_UNLOCK_DRAWER_ID);
+  const { openDrawer: openTurnOffDrawer } = useDrawer(
+    DrawerIds.TURN_OFF_LOCK_DRAWER_ID
+  );
 
   // 題目暫存：null 表示尚未編輯，顯示 form 目前的題目；按「完成」才寫回 form，取消則丟掉
   const [draftQuestion, setDraftQuestion] = useState<string | null>(null);
@@ -96,11 +106,15 @@ const LockConfigFakePage: React.FC<LockConfigPageProps> = ({
           </div>
           <div className="mt-6 flex w-full flex-col gap-6">
             {lockMethod === ListLockMethod.PASSWORD && (
-              <PasswordConfigSection />
+              <PasswordConfigSection
+                isEdit={isEdit}
+                listID={listID}
+                passwordItem={passwordItem}
+              />
             )}
             {lockMethod === ListLockMethod.QUESTION && (
               <QuestionConfigSection
-                isEdit={isEdit}
+                answerSummary={answerSummary}
                 value={question}
                 onChange={setDraftQuestion}
               />
@@ -121,7 +135,10 @@ const LockConfigFakePage: React.FC<LockConfigPageProps> = ({
                     className="rotate-180"
                   />
                 </div>
-                <div className="flex items-center justify-between text-black-text-01">
+                <div
+                  onClick={() => openTurnOffDrawer()}
+                  className="flex items-center justify-between text-black-text-01"
+                >
                   <div className="text-t1 font-semibold">
                     <Trans>解除上鎖</Trans>
                   </div>

@@ -1,4 +1,4 @@
-import { GetUserListsResponse } from '@/api/query/lists';
+import { GetCreatorListResponse } from '@/api/query/creatorLists';
 import AutoResizeFields from '@/app/list/_components/Form/AutoResizeFields';
 import CancelConfirmDrawer from '@/app/list/_components/Form/CancelConfirmDrawer';
 import CategoryDrawer from '@/app/list/_components/Form/CategoryDrawer';
@@ -13,6 +13,7 @@ import { useListDraft } from '@/app/list/_hooks/useListDraft';
 import { useDrawer } from '@/components/Drawer/useDrawer';
 import { EditFieldFakePageComponent } from '@/components/FakePage/EditFieldFakePage';
 import { useFakePage } from '@/components/FakePage/useFakePage';
+import EditModeHeader from '@/components/Header/EditModeHeader';
 import { IChoice } from '@/components/Radio';
 import {
   Button,
@@ -21,7 +22,6 @@ import {
   ButtonVariant,
 } from '@/components/ui/button';
 import IconAdd from '@/components/ui/icons/AddIcon';
-import IconRightArrow from '@/components/ui/icons/RightArrowIcon';
 import { Input } from '@/components/ui/input';
 import { DrawerIds } from '@/constants/Drawer';
 import { DESC_MAX_LENGTH, TITLE_MAX_LENGTH } from '@/constants/form';
@@ -30,6 +30,7 @@ import { EditFieldVariant } from '@/enums/EditField/index.enum';
 import { LocalStorageKey } from '@/enums/index.enum';
 import { ListLockMethod, ListType } from '@/enums/Lists/index.enum';
 import { useGetCategories } from '@/hooks/api/categories/useGetCategories';
+import { toListFormLock } from '@/hooks/api/lists/toCreatorListPatchRequest';
 import useAutoResizeTextarea from '@/hooks/ui/useAutoResizeTextarea';
 import useFormErrorHandler from '@/hooks/ui/useFormErrorHandler';
 import useStrictNavigateNext from '@/hooks/useStrictNavigateNext';
@@ -53,7 +54,13 @@ export interface ListFormHandle {
 }
 
 interface IListFormProps {
-  defaultListInfo?: GetUserListsResponse['content'][number];
+  // 表單初始值；改變時會 reset 表單
+  defaultListInfo?: GetCreatorListResponse['content'];
+  // 密碼名額與回覆數，用最新的值顯示，不會 reset 表單。沒傳時用 defaultListInfo 的
+  lockSummary?: Pick<
+    GetCreatorListResponse['content'],
+    'password' | 'answerSummary'
+  >;
   isEdit: boolean;
   // 名單上過鎖時才顯示「更換上鎖方式／解除上鎖」
   hasLockHistory?: boolean;
@@ -62,16 +69,25 @@ interface IListFormProps {
   completedCallback: (listData: z.infer<typeof ListFormSchema>) => void;
 }
 
+// 建立名單時沒有編輯設定，表單從空白、公開、不上鎖開始
+const EMPTY_LIST_INFO: GetCreatorListResponse['content'] = {
+  listID: '',
+  title: '',
+  description: '',
+  externalLink: '',
+  coverImage: '',
+  categoryID: 0,
+  type: ListType.PUBLIC,
+  method: ListLockMethod.NONE,
+  password: null,
+  question: null,
+  answerSummary: { totalCount: 0, unreadCount: 0 },
+};
+
 const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
   {
-    defaultListInfo = {
-      title: '',
-      description: '',
-      externalLink: '',
-      coverImage: '',
-      categoryID: 0,
-      type: ListType.PUBLIC,
-    },
+    defaultListInfo = EMPTY_LIST_INFO,
+    lockSummary = defaultListInfo,
     isEdit,
     hasLockHistory = false,
     dismissCallback,
@@ -106,8 +122,9 @@ const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
       coverImage: defaultListInfo.coverImage,
       categoryID: defaultListInfo.categoryID,
       type: defaultListInfo.type,
-      // 舊 /lists API 沒有 lock，編輯時一律從 none 開始
-      lock: { method: ListLockMethod.NONE },
+      // 編輯時帶入名單目前的上鎖設定；PATCH 會比對它決定要不要送 lock，
+      // 從 none 開始會把上鎖的名單誤送成解除上鎖。建立時 defaultListInfo 的 method 是 none
+      lock: toListFormLock(defaultListInfo),
       resetReadPermissions: false,
     },
   });
@@ -232,6 +249,9 @@ const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
 
     listForm.setFocus('title');
     setMounted(true);
+    if (isEdit) {
+      setIsExpand(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -239,10 +259,10 @@ const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
       return;
     }
     // reset(values) 會取代整份 defaultValues，沒傳的欄位會變成 undefined。
-    // 舊 /lists API 沒有 lock / resetReadPermissions，所以這裡補上預設值
+    // lock 由編輯設定轉換；resetReadPermissions 每次進入都從「保留」開始
     listForm.reset({
       ...defaultListInfo,
-      lock: { method: ListLockMethod.NONE },
+      lock: toListFormLock(defaultListInfo),
       resetReadPermissions: false,
     });
     setTimeout(() => {
@@ -270,10 +290,27 @@ const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
     };
   }, []);
 
-  useImperativeHandle(ref, () => ({ requestClose: onDismiss }));
+  useImperativeHandle(ref, () => ({
+    requestClose: onDismiss,
+  }));
 
   return (
     <>
+      {isEdit && (
+        <EditModeHeader
+          onClose={() => onDismiss()}
+          title={t`編輯名單`}
+          disabled={
+            !listForm.formState.isDirty || listForm.watch('title') === ''
+          }
+          onSave={() =>
+            void listForm.handleSubmit(onSubmit, (errors) =>
+              onSubmitFailed(errors)
+            )()
+          }
+          saveButtonText={t`完成`}
+        />
+      )}
       <form
         onSubmit={(event) => event.preventDefault()}
         className="relative flex flex-1 flex-col gap-6 bg-gray-note-05 px-4 py-6 pt-20 md:max-w-mobile-max"
@@ -364,47 +401,48 @@ const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
             </div>
           </label>
         )}
+        {isEdit && (
+          <Button
+            onClick={() => openCategoryDrawer()}
+            variant={ButtonVariant.GRAY_NOTE}
+            size={ButtonSize.H40}
+            shape={ButtonShape.ROUNDED_12PX}
+            className="font-semibold"
+          >
+            <Trans>編輯名單分類</Trans>
+          </Button>
+        )}
         <div className="flex flex-col gap-4">
           <VisibilityFields
             isEdit={isEdit}
+            listID={defaultListInfo.listID}
+            passwordItem={lockSummary.password}
+            answerSummary={lockSummary.answerSummary}
             hasLockHistory={hasLockHistory}
             control={listForm.control}
             onChange={onListTypeChange}
           />
-          <Button
-            type="button"
-            disabled={
-              !listForm.formState.isDirty || listForm.watch('title') === ''
-            }
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={(event) => {
-              event.preventDefault();
-              if (isEdit) {
-                void listForm.handleSubmit(onSubmit, (errors) =>
-                  onSubmitFailed(errors)
-                )();
-              } else {
-                openCategoryDrawer();
+          {!isEdit && (
+            <Button
+              type="button"
+              disabled={
+                !listForm.formState.isDirty || listForm.watch('title') === ''
               }
-            }}
-            variant={ButtonVariant.SMART_PURPLE}
-            shape={ButtonShape.ROUNDED_8PX}
-            size={ButtonSize.H40}
-            data-testid="edit-mode-save"
-          >
-            {isEdit ? <Trans>完成</Trans> : <Trans>下一步</Trans>}
-          </Button>
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                event.preventDefault();
+                openCategoryDrawer();
+              }}
+              variant={ButtonVariant.SMART_PURPLE}
+              shape={ButtonShape.ROUNDED_8PX}
+              size={ButtonSize.H40}
+              data-testid="edit-mode-save"
+            >
+              <Trans>下一步</Trans>
+            </Button>
+          )}
         </div>
       </form>
-      {isEdit && (
-        <div
-          onClick={() => openCategoryDrawer()}
-          className="relative mx-4 inline-flex items-center justify-between whitespace-nowrap rounded-full border border-black-tint-04 bg-white py-2 pl-4 pr-3 text-t1 font-semibold text-black-text-01 ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
-        >
-          <Trans>編輯名單分類</Trans>
-          <IconRightArrow className="size-7 text-black-gray-03" />
-        </div>
-      )}
 
       <CategoryDrawer
         isCategoryLoading={categoriesLoading}

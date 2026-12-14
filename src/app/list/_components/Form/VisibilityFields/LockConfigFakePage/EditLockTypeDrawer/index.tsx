@@ -9,7 +9,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { DrawerIds } from '@/constants/Drawer';
 import { Trans } from '@lingui/macro';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 interface EditLockTypeDrawerProps {
   onConfirmReset: (resetReadPermissions: boolean) => void;
@@ -20,6 +20,10 @@ const ResetUnlockContent: React.FC<EditLockTypeDrawerProps> = ({
   onConfirmReset,
 }: EditLockTypeDrawerProps) => {
   const [resetReadPermissions, setResetReadPermissions] = useState(false);
+
+  const id = useId();
+  const keepUnlockId = `${id}-keep`;
+  const reUnlockId = `${id}-reUnlock`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -36,9 +40,10 @@ const ResetUnlockContent: React.FC<EditLockTypeDrawerProps> = ({
         }
         className="flex flex-col gap-4 rounded-2xl border border-note-gray-06 p-4"
       >
-        <div className="flex flex-col gap-1 text-t1">
+        <label htmlFor={keepUnlockId} className="flex flex-col gap-1 text-t1">
           <div className="flex gap-2 font-semibold text-black-text-01">
             <RadioGroupItem
+              id={keepUnlockId}
               value={String(false)}
               className="h-5 w-5 border-gray-primary-07 focus-visible:ring-smart-purple data-[state=checked]:border-smart-purple data-[state=checked]:bg-smart-purple [&>span>svg]:text-white"
             />
@@ -49,11 +54,12 @@ const ResetUnlockContent: React.FC<EditLockTypeDrawerProps> = ({
               已解鎖的讀者可以繼續查看此名單。只有尚未解鎖的需要使用更新後的方式。
             </Trans>
           </div>
-        </div>
+        </label>
         <div className="h-px w-full bg-note-gray-06" />
-        <div className="flex flex-col gap-1 text-t1">
+        <label htmlFor={reUnlockId} className="flex flex-col gap-1 text-t1">
           <div className="flex gap-2 font-semibold text-black-text-01">
             <RadioGroupItem
+              id={reUnlockId}
               value={String(true)}
               className="h-5 w-5 border-gray-primary-07 focus-visible:ring-smart-purple data-[state=checked]:border-smart-purple data-[state=checked]:bg-smart-purple [&>span>svg]:text-white"
             />
@@ -64,7 +70,7 @@ const ResetUnlockContent: React.FC<EditLockTypeDrawerProps> = ({
               目前已解鎖的讀者資格將失效。當下次開啟此名單時，所有讀者必須使用更新後的方式重新解鎖。
             </Trans>
           </div>
-        </div>
+        </label>
       </RadioGroup>
       <div className="text-t1 text-black-gray-03">
         <Trans>

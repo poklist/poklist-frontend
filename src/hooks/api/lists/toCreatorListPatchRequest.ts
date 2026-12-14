@@ -10,7 +10,9 @@ type ListLock = z.infer<typeof ListLockSchema>;
 type CreatorListSettings = GetCreatorListResponse['content'];
 
 // GET 編輯設定（§6）→ form 的 lock。method 以 content.method 為準，題目只在 question 方法時帶
-export const toListFormLock = (settings: CreatorListSettings): ListLock =>
+export const toListFormLock = (
+  settings: Pick<CreatorListSettings, 'method' | 'question'>
+): ListLock =>
   settings.method === ListLockMethod.QUESTION
     ? {
         method: ListLockMethod.QUESTION,
