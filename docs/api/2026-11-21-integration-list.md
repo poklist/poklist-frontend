@@ -30,6 +30,7 @@
 | 單題標已讀 | POST /creator/lists/:listId/questions/:questionId/answers/read | owner |
 | Google 登入／辨識新註冊 | POST /auth/google | Google ID token |
 | 讀取名單分類 | GET /categories | 可匿名 |
+| 個人頁名單列表（含是否上鎖） | GET /:code/lists | optional auth |
 | 看看大家在寫什麼 | GET /creator/topic-suggestions | 登入會員 |
 
 舊 POST／PUT /lists 保留並行；上鎖設定使用 creator API。沒有 creator 集合 GET、密碼自訂／輪替、題目／回答刪除 API，也沒有新增設定 token／操作回執端點。
@@ -172,7 +173,7 @@ answer 去頭尾空白後須為 1～350 Unicode code point；前端可用 Array.
 
 建立至少需要有效標題。type 省略或 null 預設 1，lock 省略或 null 為 none。title 最多 100 code point、description 最多 500、externalLink 最多 255 bytes；圖片輸入沿用既有契約。密碼由系統產生，首次 10 名，不能自訂。
 
-成功建立／更新的 content 欄位為 id、categoryID、type、title、description、coverImage、externalLink、lock.method，不包含 editToken 或明碼密碼。取得 id 後呼叫 GET /creator/lists/:listId，取得表單、method、password、question 與 answerSummary。
+成功建立／更新的 content 欄位為 id、categoryID、type、title、description、coverImage、externalLink、lock.method 與 password，不包含 editToken。**目前使用密碼上鎖時，password 回傳 {id,status,password,capacity}（與 creator GET 的 content.password 同形狀），儲存成功畫面可直接顯示密碼；其他方法為 null。**（2026-12-05 依前端需求調整，原本不回密碼。）完整編輯表單、question 與 answerSummary 仍呼叫 GET /creator/lists/:listId。
 
 儲存成功回應範例（POST／PATCH 相同形狀）：
 
@@ -188,10 +189,18 @@ answer 去頭尾空白後須為 1～350 Unicode code point；前端可用 Array.
     "description": "",
     "coverImage": "",
     "externalLink": "",
-    "lock": {"method": "password"}
+    "lock": {"method": "password"},
+    "password": {
+      "id": "01M6RWSXSWKACMFMCCY7PZNP0A",
+      "status": "active",
+      "password": "Ab7Xk2Mn9Qp4",
+      "capacity": {"limitMode": "limited", "limitCount": 10, "usedCount": 0, "remainingCount": 10, "isFull": false}
+    }
   }
 }
 ```
+
+method 為 none／question 時 `"password": null`。
 
 接著 GET creator list 的完整 content 範例：
 
@@ -317,12 +326,24 @@ POST questions/:questionId/answers/read，**不送 body**，成功：
 | 409 | LOCK_STATE_CHANGED | 方法／版本已改，重新 GET 後顯示新表單 |
 | 409 | CAPACITY_FULL | 從未占額的新會員遇額滿 |
 | 409 | CAPACITY_CONFLICT | 加額前置條件不符，重讀容量 |
-| 500 | LOCK_NOT_CONFIGURED | 密碼加密金鑰未配置，交後端處理，不換 payload 重試 |
 | 500 | INTERNAL_ERROR | 其他內部錯誤，需後端 log 定位 |
 
 不再回 EDIT_CONFLICT、IDEMPOTENCY_KEY_REUSED 或 OPERATION_EXPIRED。owner／有效資格者不重驗密碼或重扣額；題目被正常取代／方法改變後用舊 ID 解鎖回 LOCK_STATE_CHANGED，DB 缺少必要 active 設定則是內部錯誤。
 
 timeout／斷線／500 不能證明交易沒有提交：建立先查本人列表，編輯／加額查 creator 設定，解鎖查一般閱讀結果，再決定重新送出。建立重送可能產生第二份；按鈕防連點不等於後端去重，不加自動重試迴圈。
+
+## 8.1 個人頁名單列表的上鎖欄位
+
+**`GET /:code/lists`** 每筆名單新增 `lock.method`，值與 `GET /lists/:id` 的 `content.lock.method` 相同：`none` 未上鎖、`password` 密碼、`question` 問答。下方是回應片段。
+
+```json
+{"code":"200","message":"Success","content":[{"id":"01M6RWSXSWKACMFMCCY7PZNP08","title":"範例名單","description":"","coverImage":"","type":1,"lock":{"method":"password"}}],"offset":0,"limit":10,"totalElements":1}
+```
+
+- `lock.method !== "none"` 時顯示上鎖標示。這是名單的設定，owner 或已解鎖的讀者看到的值也相同；本次能否閱讀仍看 `GET /lists/:id` 的 `access.canViewContent`。
+- `type` 是公開／隱藏，與上鎖無關。
+- 列表的 `lock` 只有 `method`，不含密碼、題目、回答或解鎖用 ID。
+- 舊 `GET /lists?userID=` 未加此欄位。
 
 ## 9. 版本與驗證邊界
 
@@ -342,11 +363,15 @@ timeout／斷線／500 不能證明交易沒有提交：建立先查本人列表
 | --- | --- |
 | `career_growth` | 工作成長 |
 | `personal_finance` | 理財小技 |
-| `mind_body_training` | 身心訓練 |
-| `culture_trends` | 文化潮流 |
 | `lifestyle` | 生活風格 |
+| `mind_body_training` | 身心訓練 |
 | `food_travel` | 吃喝旅行 |
+| `culture_trends` | 文化潮流 |
 | `other_inspiration` | 其他靈感 |
+
+上表即顯示順序（2026-12-15 調整，套用 `V0.1.14_03` 後生效），分類 `id` 不變。
+
+`GET /discovery/latest-list-groups` 的 `content` 是以英文鍵為 key 的物件，**不帶順序**，首頁區塊順序請依 `GET /categories`。每類最多 15 筆，只含公開且至少有一個靈感的名單；沒有符合的名單時該分類回 `[]`。回應有 60 秒快取，名單換分類等變更最慢約一分鐘後出現。
 
 分類換版後重新載入選項，建立或編輯時使用 API 回傳的數字 `id`。送已退役或不存在的 `categoryID` 時，`POST /creator/lists` 與 `PATCH /creator/lists/:listId` 回 `400 INVALID_REQUEST`，舊 `POST /lists` 與 `PUT /lists/:id` 回 `400`，訊息為 `Invalid list category`。舊 `POST /lists` 仍須帶分類，編輯省略分類時沿用原值。
 

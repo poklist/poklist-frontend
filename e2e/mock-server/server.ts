@@ -380,6 +380,21 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
       categoryID: list.categoryID,
       type: list.type,
       lock: { method: list.lockMethod ?? 'none' },
+      password:
+        list.lockMethod === 'password'
+          ? {
+              id: `password-${list.id}`,
+              status: 'active',
+              password: MOCK_LIST_PASSWORD,
+              capacity: {
+                limitMode: 'limited',
+                limitCount: 10,
+                usedCount: 0,
+                remainingCount: 10,
+                isFull: false,
+              },
+            }
+          : null,
     });
   }
 
@@ -629,6 +644,7 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
         externalLink: l.externalLink,
         categoryID: l.categoryID,
         type: l.type,
+        lock: { method: l.lockMethod ?? 'none' },
       })),
       { offset, limit, totalElements: all.length }
     );

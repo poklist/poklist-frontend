@@ -37,8 +37,12 @@ export const listLockSchema = z.object({
   question: z.object({ id: z.string(), question: z.string() }).nullable(),
 });
 
+// lock 只有 method（docs/api/2026-11-21-integration-list.md §8.1）。
+// optional：較舊的 BE 版本沒有這個欄位，視為未知、不顯示上鎖標示
 const getUserListsResponseSchema = createResponseSchema(
-  listPreviewSchema.array()
+  listPreviewSchema
+    .extend({ lock: listLockSchema.pick({ method: true }).optional() })
+    .array()
 );
 
 const getRequestSchema = z.object({

@@ -32,6 +32,7 @@ export const usePostCreatorList = (options: UsePostCreatorListOptions) => {
           externalLink: data.externalLink,
           categoryID: data.categoryID,
           type: data.type,
+          lock: data.lock,
         });
       } catch (error) {
         console.warn('Refetch failed, but list was created:', error);

@@ -1,8 +1,9 @@
 'use client';
 
 import { ListSectionSkeleton } from '@/app/user/_components/ListSection/ListSectionSkeleton';
+import IconLock from '@/components/ui/icons/LockIcon';
 import IconPrivateEye from '@/components/ui/icons/PrivateEyeIcon';
-import { ListType } from '@/enums/Lists/index.enum';
+import { ListLockMethod, ListType } from '@/enums/Lists/index.enum';
 import { useGetInfiniteLists } from '@/hooks/api/lists/useGetInfiniteListsUnderUser';
 import useStrictNavigationAdapter from '@/hooks/useStrictNavigateNext';
 import { useUserRouteContext } from '@/hooks/useUserRouteContext';
@@ -56,6 +57,10 @@ const ListSection: React.FC = () => {
       <div className="flex flex-col bg-white">
         {listPreviews.map((listPreview, index) => {
           const isLastItem = index === listPreviews.length - 1;
+          const isPrivate = listPreview.type === ListType.PRIVATE;
+          const isLocked =
+            !!listPreview.lock &&
+            listPreview.lock.method !== ListLockMethod.NONE;
           return (
             <div
               key={listPreview.id}
@@ -69,8 +74,13 @@ const ListSection: React.FC = () => {
               }}
             >
               <div className="flex items-center gap-4">
-                {listPreview.type === ListType.PRIVATE && (
-                  <IconPrivateEye className="min-w-5" />
+                {isPrivate && <IconPrivateEye className="min-w-5" />}
+                {/* 上鎖與隱藏互斥；和名單頁一樣以隱藏優先 */}
+                {!isPrivate && isLocked && (
+                  <IconLock
+                    data-testid="list-lock-icon"
+                    className="h-4 min-w-5"
+                  />
                 )}
                 <p className="break-normal text-t1 font-semibold text-black-text-01 [overflow-wrap:anywhere]">
                   {listPreview.title}

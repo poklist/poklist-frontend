@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { buildStorageState } from '../fixtures/auth';
+import { MOCK_LIST_PASSWORD } from '../mock-server/state';
 
 test.beforeEach(async ({ request }) => {
   await request.post('http://localhost:4000/__test__/reset');
@@ -50,6 +51,16 @@ test.describe('list edit (owner)', () => {
     await page.goto(`/usera/list/${listID}/edit`);
     await settings;
     await openPasswordConfig(page);
+  };
+
+  const lockWithQuestion = async (page: Page, listID: string) => {
+    const settings = waitForSettings(page, listID);
+    await page.goto(`/usera/list/${listID}/edit`);
+    await settings;
+    await page.getByTestId('list-lock-switch').click();
+    await page.getByTestId('lock-type-question').click();
+    await page.getByTestId('lock-question-input').fill('你最想去哪裡？');
+    await page.getByTestId('lock-config-done').click();
   };
 
   test('hides the lock change options for a list that was never locked', async ({
@@ -219,6 +230,84 @@ test.describe('list edit (owner)', () => {
     await expect(title).toHaveValue('Edited But Failed');
     await expect(lockSwitch).toHaveAttribute('data-state', 'checked');
     await expect(save).toBeEnabled();
+  });
+
+  test('shows the saved lock when coming back to the edit page', async ({
+    page,
+  }) => {
+    // 存檔後的重抓放慢，讓它在離開編輯頁時被取消，快取留下存檔前的設定
+    let isSaved = false;
+    await page.route(/\/creator\/lists\/101$/, async (route) => {
+      const method = route.request().method();
+      if (method === 'PATCH') isSaved = true;
+      if (method === 'GET' && isSaved) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      await route.fallback();
+    });
+    await gotoPasswordConfig(page, '101');
+    await page.getByTestId('lock-config-done').click();
+    await page.getByTestId('edit-mode-save').click();
+    await page.waitForURL(/\/usera\/list\/101$/);
+
+    // 用上一頁回到編輯頁（client 端導頁，保留快取）
+    const settings = waitForSettings(page, '101');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/usera\/list\/101\/edit/);
+    await settings;
+    await expect(page.getByTestId('list-lock-switch')).toHaveAttribute(
+      'data-state',
+      'checked'
+    );
+  });
+
+  test('shows the password after locking an unlocked list', async ({
+    page,
+  }) => {
+    await gotoPasswordConfig(page, '101');
+    await page.getByTestId('lock-config-done').click();
+    await page.getByTestId('edit-mode-save').click();
+    await page.waitForURL(/\/usera\/list\/101$/);
+
+    const title = page.getByText('已設定密碼上鎖。名單更新成功！');
+    await expect(title).toBeVisible();
+    await expect(page.getByTestId('list-created-password')).toHaveText(
+      MOCK_LIST_PASSWORD
+    );
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(title).toHaveCount(0);
+
+    // 只顯示一次
+    await page.reload();
+    await expect(page.getByTestId('like-button')).toBeVisible();
+    await expect(title).toHaveCount(0);
+  });
+
+  test('shows the locked drawer after locking with a question', async ({
+    page,
+  }) => {
+    await lockWithQuestion(page, '101');
+    await page.getByTestId('edit-mode-save').click();
+    await page.waitForURL(/\/usera\/list\/101$/);
+    await expect(
+      page.getByText('已設定問題上鎖。名單更新成功！')
+    ).toBeVisible();
+    await expect(page.getByTestId('list-created-password')).toHaveCount(0);
+  });
+
+  test('does not show the locked drawer when the list was already locked', async ({
+    page,
+  }) => {
+    const settings = waitForSettings(page, '104');
+    await page.goto('/usera/list/104/edit');
+    await settings;
+    await page.getByTestId('list-title-input').fill('Still Locked');
+    await page.getByTestId('edit-mode-save').click();
+    await page.waitForURL(/\/usera\/list\/104$/);
+    await expect(page.getByText('Still Locked', { exact: true })).toBeVisible();
+    // drawer 在名單頁 mount 時就會開；等一下再確認沒有出現
+    await page.waitForTimeout(1000);
+    await expect(page.getByText(/名單更新成功/)).toHaveCount(0);
   });
 
   test('reset drawer opens on keep and drops an unconfirmed choice', async ({

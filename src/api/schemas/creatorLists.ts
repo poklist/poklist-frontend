@@ -37,9 +37,8 @@ const creatorPasswordSchema = z.object({
   capacity: capacitySchema,
 });
 
-// 建立／更新的回應（§5）。文件寫只回 lock.method 摘要，完整題目要用 GET 編輯設定取得。
-// 2026-12-10 BE 實際回應：密碼上鎖的建立多回 password（同 GET 的 password）。
-// 未確認：問答或未上鎖時 password 是省略還是 null、PATCH 是否也回傳，所以用 nullish
+// 建立／更新的回應（§5）。密碼上鎖時回 password（同 GET 的 password），其他方法為 null；
+// 完整題目要用 GET 編輯設定取得。用 nullish 是因為較舊的 BE 版本沒有這個欄位
 const postResponseSchema = createResponseSchema(
   z.object({
     id: z.string(),

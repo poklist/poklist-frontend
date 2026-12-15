@@ -16,6 +16,7 @@ import { usePutList } from '@/hooks/api/lists/usePutList';
 import { useAuthCheck, useAuthWrapper } from '@/hooks/useAuth';
 import useStrictNavigationAdapter from '@/hooks/useStrictNavigateNext';
 import { useUserRouteContext } from '@/hooks/useUserRouteContext';
+import useCommonStore from '@/stores/useCommonStore';
 import useUserStore from '@/stores/useUserStore';
 import { ListBaseSchema, ListFormSchema } from '@/types/common';
 import { useParams } from 'next/navigation';
@@ -51,14 +52,18 @@ const EditListPage: React.FC = () => {
   const { me } = useUserStore();
   const { withAuth } = useAuthWrapper();
 
+  const { setCreatedLockedList } = useCommonStore();
+
   const formRef = useRef<ListFormHandle>(null);
+  const [listCoverDraft, setListCoverDraft] = useState<EditSettings>();
 
   // 依 toggle 切換新舊 API：開啟用 GET／PATCH /creator/lists/:id（含上鎖設定），
   // 關閉用舊 GET／PUT /lists/:id。讀取只會有一支發請求
-  const { data: creatorSettings } = useGetCreatorList({
-    listID,
-    enabled: FEATURES.listLock,
-  });
+  const { data: creatorSettings, isFetching: isFetchingCreatorSettings } =
+    useGetCreatorList({
+      listID,
+      enabled: FEATURES.listLock,
+    });
   const { data: legacyList } = useGetListInfiniteIdeas({
     listID,
     // 只要 list meta；limit 不可設 0 —— 後端視為未指定並回傳整批 ideas
@@ -86,10 +91,23 @@ const EditListPage: React.FC = () => {
   });
   const { mutate: patchList } = usePatchCreatorList({
     userCode: me.userCode,
-    onSuccess: (data) => navigateTo.viewList(me.userCode, data.id),
+    onSuccess: (data) => {
+      // 由未上鎖改成上鎖時，名單頁顯示 ListCreatedDrawer（和建立名單相同）。
+      // 和進頁時的設定比：list 可能已經重抓成新的上鎖設定
+      if (
+        listCoverDraft?.method === ListLockMethod.NONE &&
+        data.lock.method !== ListLockMethod.NONE
+      ) {
+        setCreatedLockedList({
+          listID: data.id,
+          method: data.lock.method,
+          password: data.password?.password ?? null,
+          isEdited: true,
+        });
+      }
+      navigateTo.viewList(me.userCode, data.id);
+    },
   });
-
-  const [listCoverDraft, setListCoverDraft] = useState<EditSettings>();
 
   const isHasLockedHistory = !!list && hasLockHistory(list);
 
@@ -118,12 +136,14 @@ const EditListPage: React.FC = () => {
 
   // 只在第一次拿到資料時帶入表單。之後重抓或改快取（切回分頁、標已讀、加名額）時，
   // ListForm 會因 defaultListInfo 改變而 reset，丟掉還沒存的修改；
-  // 名額與回覆數改由 lockSummary 傳最新的值
+  // 名額與回覆數改由 lockSummary 傳最新的值。
+  // 進頁時若有快取，要等重抓完才帶入：快取可能是存檔前的設定（存檔後的重抓在離開編輯頁時被取消），
+  // 先帶入舊的上鎖設定，送出時還會和最新設定比對，把上鎖的名單誤送成解除上鎖
   useEffect(() => {
-    if (list) {
+    if (list && !isFetchingCreatorSettings) {
       setListCoverDraft((previous) => previous ?? list);
     }
-  }, [list]);
+  }, [list, isFetchingCreatorSettings]);
 
   useEffect(() => {
     checkAuthAndRedirect();

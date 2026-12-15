@@ -556,8 +556,10 @@ export const useXxx = (options: UseXxxOptions) => {
     - Feature toggle `FEATURES.listLock`（§10）：用來切換新舊 API，開發與測試上鎖功能。
   - **建立名單已接新 API（2026-11-03，階段 4）**：
     - `POST /creator/lists`：schema 在 `src/api/schemas/creatorLists.ts`。request 是 strict，避免送出非預期欄位（BE 2026-11-21 起把 null 視為省略、忽略未知欄位）。contract 在 `src/api/contracts/creatorLists.ts`，query client 在 `src/api/query/creatorLists.ts`。
-      - response（2026-12-10 更新）：BE 文件寫只回 `lock.method`，但實際上密碼上鎖的建立會多回 `password`（id／status／明碼密碼／capacity，和 GET 編輯設定的 `password` 同一個 `creatorPasswordSchema`）。schema 用 `nullish`，因為還沒確認問答或未上鎖時是省略還是 `null`，以及 PATCH 是否也回傳（`patchResponse` 共用同一個 schema）。回應含明碼密碼，不要寫進 log。e2e mock 的建立也會回 `password`。
+      - response（2026-12-15 依 BE 文件更新）：POST 與 PATCH 形狀相同，密碼上鎖時回 `password`（id／status／明碼密碼／capacity，和 GET 編輯設定的 `password` 同一個 `creatorPasswordSchema`），其他方法為 `null`。schema 用 `nullish`，相容沒有這個欄位的舊版 BE。回應含明碼密碼，不要寫進 log。e2e mock 的建立與更新也會回 `password`。
       - 建立成功的 drawer（2026-12-11）：`ListCreatedDrawer` 在名單頁（`[userCode]/list/[id]/_components/`），只在密碼／問答上鎖時顯示一次。建立頁把 `{ listID, method, password }` 寫進 `useCommonStore.createdLockedList`，再導到名單頁；drawer 確認是擁有者且 `listID` 相符後取用，並立刻從 store 清掉。密碼不持久化，也不放網址或 localStorage，所以重新整理後不再顯示，之後到編輯頁查。
+      - 編輯名單由未上鎖改成上鎖時也顯示同一個 drawer（2026-12-15，`isEdited` 時標題為「名單更新成功」）。密碼取自 PATCH 回應的 `password`。換上鎖方式（密碼 ↔ 問答）不顯示。
+    - 個人頁名單列表的上鎖標示（2026-12-15）：`GET /:userCode/lists` 每筆有 `lock.method`（schema 為 optional，相容舊版 BE），不是 none 就在標題前顯示 `IconLock`（testid `list-lock-icon`）；隱藏名單只顯示眼睛圖示。建立／更新後由 `applyCreatedListToCaches`／`applyUpdatedListToCaches` 帶入 `lock`，舊 PUT 沒有 `lock` 時沿用快取。
     - `toCreatorListPostRequest`（`hooks/api/lists/`）：把表單值轉成 request。title 去掉首尾空白；`coverImage: null`、`categoryID: 0`、`lock` 為 none 時都不送。
     - `usePostCreatorList`：原本帶 `Idempotency-Key`，2026-11-24 BE 移除後一併刪除（`src/lib/idempotency.ts` 已刪）。
     - 建立後的快取更新抽成 `applyCreatedListToCaches`，新舊 hook 共用。
@@ -618,7 +620,7 @@ export const useXxx = (options: UseXxxOptions) => {
       - `select` 輸出 `ReplyFeedItem[]`（`kind: 'question' | 'answer'`，`key` 前綴 `q-`／`a-`，可直接當 `dataKey`）。
       - `markQuestionRead(questionID)`：呼叫 `usePostMarkAnswersRead`，同一次打開每題只送一次（Set 去重，關閉時清空）。
     - `usePostMarkAnswersRead`（`mutate(listID, questionID)`，`useCallback` 穩定）：成功後由 `applyAnswersReadToCaches` 把 `editSettings` 快取的 `answerSummary.unreadCount` 改成 0（只在標的是目前題目時），不重抓設定也不重抓回答。
-    - 編輯頁只在第一次拿到資料時帶入表單（`setListCoverDraft((prev) => prev ?? list)`），之後重抓或改快取不會 reset 表單、丟掉未存的修改；送出時也不能改 `listCoverDraft`，否則失敗後上鎖設定會被還原、「完成」不能按（2026-12-11 修正）；密碼名額與回覆數改由 `ListForm` 的 `lockSummary` prop 傳最新值。
+    - 編輯頁只在第一次拿到資料時帶入表單（`setListCoverDraft((prev) => prev ?? list)`），而且要等重抓完成：快取可能是存檔前的設定（存檔後的重抓在離開編輯頁時被取消），先帶入會讓已上鎖的名單顯示成未上鎖，再存檔還會誤送解除上鎖（2026-12-15 修正）。之後重抓或改快取不會 reset 表單、丟掉未存的修改；送出時也不能改 `listCoverDraft`，否則失敗後上鎖設定會被還原、「完成」不能按（2026-12-11 修正）；密碼名額與回覆數改由 `ListForm` 的 `lockSummary` prop 傳最新值。
     - `ReplyListFakePage`（建立／編輯都掛；建立時 listID 為空，不查 API，顯示 0 則回覆）用 `useReplyFeed` 列出所有題目（含 `inactive` 舊題目）與回答（2026-12-02）：
       - virtual list 在子元件 `ReplyFeedList`，用 `next/dynamic`（`ssr: false`）載入：`react-virtual-sortable`（sortable-dnd）載入模組時就讀 `document`，直接 import 會讓 `/list/create` 預渲染失敗。
       - 捲動區是頁面自己的 div（`scroller` prop），捲到底由 `onBottom` 抓下一頁。`onBottom` 只在捲動時觸發，所以內容撐不滿捲動區時，頁面的 effect 會自己接著抓下一頁，否則目前題目回答少時永遠看不到舊題目。抓下一頁失敗（`isFetchNextPageError`）就停，否則會一直重打 API（2026-12-11 修正）。
@@ -776,4 +778,5 @@ const likeCount = useMemo(() => {
 - 2026-12-11：解鎖失敗的密碼錯誤與名額已滿改用 `ErrorDrawer` 提示；`locked-list` 改 L4、新增 L6（§13）。
 - 2026-12-11：提交前自我檢查修正：編輯名單送出失敗會還原上鎖設定、回覆列表抓下一頁失敗會一直重打 API；`list-edit` 新增對應 e2e（§13）。
 - 2026-12-15：dev BE 已切換到新 API，`netlify.toml` 和 Dockerfile 開啟 `NEXT_PUBLIC_FEATURE_LIST_LOCK`；prod image 要等 prod BE 部署新 API 後再 build（§10、§13）。
+- 2026-12-15：修正編輯頁有時把已上鎖名單顯示成未上鎖（帶入舊快取）；編輯名單由未上鎖改成上鎖時，回名單頁顯示 `ListCreatedDrawer`；個人頁名單列表顯示上鎖標示；`list-edit` 與新的 `profile-lists` 新增對應 e2e（§13）。`docs/api/2026-11-21-integration-list.md` 更新為 BE 2026-12-15 的版本。
 若日後架構大幅變動，請以 PR 更新本文件對應段落，避免被當作可信來源誤導後續工程師或 AI。

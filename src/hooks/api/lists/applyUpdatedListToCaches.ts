@@ -8,11 +8,11 @@ import { QueryClient } from '@tanstack/react-query';
 
 type UserList = GetUserListsResponse['content'][number];
 
-// coverImage 為 null／undefined 時沿用快取內的值
+// coverImage 為 null／undefined 時沿用快取內的值；lock 沒帶（舊 PUT）也沿用
 export type UpdatedList = Pick<
   UserList,
   'id' | 'title' | 'description' | 'externalLink' | 'categoryID' | 'type'
-> & { coverImage?: string | null };
+> & { coverImage?: string | null; lock?: UserList['lock'] };
 
 /**
  * 編輯 List 成功後更新快取（舊 PUT /lists 與新 PATCH /creator/lists 共用）。
@@ -44,6 +44,7 @@ export const applyUpdatedListToCaches = (
                 externalLink: updated.externalLink,
                 categoryID: updated.categoryID,
                 type: updated.type,
+                lock: updated.lock ?? list.lock,
               }
             : list
         ),
@@ -69,6 +70,7 @@ export const applyUpdatedListToCaches = (
                     externalLink: updated.externalLink,
                     categoryID: updated.categoryID,
                     type: updated.type,
+                    lock: updated.lock ?? list.lock,
                   }
                 : list
             ),
