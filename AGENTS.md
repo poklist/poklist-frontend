@@ -418,7 +418,11 @@ export const useXxx = (options: UseXxxOptions) => {
   以 `NEXT_PUBLIC_` 開頭，皆暴露給瀏覽器；**不要**把任何 secret 放進 `NEXT_PUBLIC_*` 變數。
 - **Feature toggle**（2026-11-02）：
   - 定義在 [`src/constants/features.ts`](src/constants/features.ts) 的 `FEATURES`（目前只有 `listLock`）。**只用環境變數**，在 build 時 inline，改值要重新 build。
-  - 只有字串 `'true'` 算開啟；未設定或其他值一律關閉。Dockerfile 和 Netlify 都沒有設定，所以正式環境預設關閉。
+  - 只有字串 `'true'` 算開啟；未設定或其他值一律關閉。
+  - 各環境的設定（2026-12-15）：
+    - Netlify：在 `netlify.toml` 的 `[build.environment]` 設定，值會蓋過 Netlify 後台的同名變數。Netlify 的 production branch 是 `dev`，CSP 也只允許 dev BE，所以 Netlify 的所有 deploy 都接 dev BE。
+    - Dockerfile（prod，`api.relist.cc`）：builder stage 的 `ENV NEXT_PUBLIC_FEATURE_LIST_LOCK=true`。2026-12-15 加上時，prod BE 還沒有 `/creator/*` 和 `/lists/:id/unlock`，要等 prod BE 部署新 API 後再 build prod image。
+    - 要關閉時，把該環境的值改成 `false` 後重新 build。
   - 讀取時必須寫成 `process.env.NEXT_PUBLIC_XXX` 的完整字面，Next 才會 inline；不要用動態 key。
   - 新增開關：在 `.env.example` 加 `NEXT_PUBLIC_FEATURE_*`，再登記到 `FEATURES`；e2e 要在 `playwright.config.ts` 的 `FEATURES_ON` / `FEATURES_OFF` 加上對應值。
   - `listLock`：開啟時建立／編輯名單走新的 `/creator/lists` API，關閉時走舊的 `/lists`（建立名單 2026-11-03、編輯名單 2026-11-30 接上）。上鎖 UI 不受影響，一律顯示。
@@ -625,7 +629,7 @@ export const useXxx = (options: UseXxxOptions) => {
       - 題目與回答的 `createdAt` 用 `components/LocalDate` 顯示（2026-12-03）。`parsePostgresDate` 也能解析 ISO 8601，`getLocalDateParts` 沿用它，兩種 BE 格式都可以；它是寬鬆解析，怪異字串可能被猜成某個日期。
       - 回答列的追蹤用共用元件 `components/FollowButton`（`UserConnectionRow` 也改用它，2026-12-03）。seed 只在 store 沒有紀錄時寫入 confirmed：virtual list 捲回畫面會重新 mount，每次覆寫會把追蹤成功後的 confirmed 蓋回舊值，之後取消追蹤會被 `useFollowAction` 略過、不送 API。
   - **尚未串接**：回答列的正式設計、題目出現在畫面時標已讀；e2e mock 有 `POST /creator/lists`、`GET`／`PATCH /creator/lists/:id`、題目／回答／標已讀（104 有目前題目 1 則與舊題目 2 則回覆，其中 1 則為已刪除會員；`list-edit` 驗證全部列出，以及從回答列追蹤 userb）、`POST /lists/:id/unlock`。
-  - **待 BE 回覆**：新舊 API（`/lists` ↔ `/creator/lists`）的切換時程。Mock 資料由 BE API 直接提供，文件 §15 的 `.http` / `.json` 不會放進 repo。
+  - **新舊 API 切換**：dev BE 已切換（2026-12-15）。`netlify.toml` 和 Dockerfile 都開啟 `listLock`（§10）；prod BE 尚未部署新 API，prod image 要等它部署後再 build。Mock 資料由 BE API 直接提供，文件 §15 的 `.http` / `.json` 不會放進 repo。
 - **FakePage payload 型別**：**【✅ 已修 — 2026-10-27】** 原本 context 的 `payload` 是所有頁面 payload 的聯集，讀取端拿不到正確型別（`npm run tsc` 9 個錯誤）。改為 `FakePagePayloads`（每個 pageType 各存一份 payload）+ `getPayload(pageType)`，以 key 取值直接得到對應型別，全程沒有 `as`。Provider 用 `satisfies FakePagePayloads` 檢查更新後的結構；注意泛型 computed key（`[pageType]`）會被視為 index signature，`satisfies` 擋不住錯誤的值，型別安全來自 `openFakePage` 參數 `data?: FakePagePayloadMap[T]`。（曾考慮把「頁面 + payload」放進單一聯集 state，但泛型 `{ page: T; data }` 無法指定給聯集型別，一定得用 `as`，故不採用。）
 - **id 型別分岔**：`src/api/schemas/**` 所有 id 已統一 `z.string()`，但 `src/types/User/index.ts` 等 legacy type 仍是 `id: number`，邊界處散落 `String(...)` 轉換。legacy hooks 刪除後一併收斂 legacy types。
 - **`useCheckCreateQuota` 的 N+1 序列 await**：[`useCheckCreateQuota.ts`](src/hooks/queries/publish/useCheckCreateQuota.ts) 的 `checkCanCreate` 在 list 額度用罄時，會 `for` 迴圈**逐一序列 `await`** 每個 list 的 ideas 額度。list 數量多時延遲線性放大。應改 `Promise.all` 並行，或由後端提供單一「是否還能建立」聚合端點。搬遷至 `hooks/api/publish/` 時一併處理。
@@ -771,4 +775,5 @@ const likeCount = useMemo(() => {
 - 2026-12-11：新用戶沒完成個人檔案就離開時，名單頁會卡住、沒有解鎖入口，已修正；`locked-list` 新增登入後流程 L7～L9（§13）。
 - 2026-12-11：解鎖失敗的密碼錯誤與名額已滿改用 `ErrorDrawer` 提示；`locked-list` 改 L4、新增 L6（§13）。
 - 2026-12-11：提交前自我檢查修正：編輯名單送出失敗會還原上鎖設定、回覆列表抓下一頁失敗會一直重打 API；`list-edit` 新增對應 e2e（§13）。
+- 2026-12-15：dev BE 已切換到新 API，`netlify.toml` 和 Dockerfile 開啟 `NEXT_PUBLIC_FEATURE_LIST_LOCK`；prod image 要等 prod BE 部署新 API 後再 build（§10、§13）。
 若日後架構大幅變動，請以 PR 更新本文件對應段落，避免被當作可信來源誤導後續工程師或 AI。

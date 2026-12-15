@@ -33,6 +33,7 @@ COPY . .
 ENV NEXT_PUBLIC_API_BASE_URL=https://api.relist.cc/
 ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=23771036426-4qhk4ejv8929mhqma9m956m30nftnoms.apps.googleusercontent.com
 ENV NEXT_PUBLIC_SITE_URL=https://relist.cc/
+ENV NEXT_PUBLIC_FEATURE_LIST_LOCK=true
 
 RUN \
   if [ -f yarn.lock ]; then yarn run build; \

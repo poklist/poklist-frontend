@@ -2,6 +2,11 @@
   command = "npm run build"
   publish = ".next"
 
+# 所有 Netlify deploy 都接 dev BE（見下方 CSP connect-src），所以全部開啟。
+# prod 用 Dockerfile 部署，不讀這個檔案。這裡的值會蓋過 Netlify 後台的同名變數。
+[build.environment]
+  NEXT_PUBLIC_FEATURE_LIST_LOCK = "true"
+
 [[headers]]
   for = "/*.js"
   [headers.values]
