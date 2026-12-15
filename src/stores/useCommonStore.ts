@@ -12,13 +12,15 @@ export interface PendingUnlockList {
   isCompletingProfile: boolean;
 }
 
-// 剛建立的上鎖名單，從建立頁帶到名單頁顯示「名單建立成功」drawer，名單頁取用後就清掉。
+// 剛上鎖的名單（建立時上鎖，或編輯時由未上鎖改成上鎖），帶到名單頁顯示一次成功 drawer，取用後就清掉。
 // 含明碼密碼：不持久化，也不要放進網址或 localStorage。
 export interface CreatedLockedList {
   listID: string;
   method: ListLockMethod;
   // 只有密碼上鎖才有
   password: string | null;
+  // 由編輯頁上鎖；文案是「更新成功」而不是「建立成功」
+  isEdited?: boolean;
 }
 
 export type CommonStoreState = {

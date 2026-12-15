@@ -161,6 +161,14 @@ msgid "密碼"
 msgstr "密碼"
 
 #: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+msgid "已設定密碼上鎖。名單更新成功！"
+msgstr "已設定密碼上鎖。名單更新成功！"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
+msgid "已設定問題上鎖。名單更新成功！"
+msgstr "已設定問題上鎖。名單更新成功！"
+
+#: src/app/[userCode]/list/[id]/_components/ListCreatedDrawer/index.tsx
 msgid "已設定密碼上鎖。名單建立成功！"
 msgstr "已設定密碼上鎖。名單建立成功！"
 

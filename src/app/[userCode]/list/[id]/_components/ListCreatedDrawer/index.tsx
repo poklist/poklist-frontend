@@ -16,7 +16,8 @@ interface ListCreatedDrawerProps {
   isOwner: boolean;
 }
 
-// 剛建立上鎖名單、導到名單頁時顯示一次。資料由建立頁寫進 useCommonStore
+// 剛建立上鎖名單，或編輯時由未上鎖改成上鎖，導到名單頁時顯示一次。
+// 資料由建立頁／編輯頁寫進 useCommonStore
 const ListCreatedDrawer = ({ listID, isOwner }: ListCreatedDrawerProps) => {
   const { toast } = useToast();
   const { copy } = useClipboard();
@@ -71,7 +72,13 @@ const ListCreatedDrawer = ({ listID, isOwner }: ListCreatedDrawerProps) => {
       drawerId={DrawerIds.LIST_CREATED_DRAWER_ID}
       header={
         <div className="text-h2 font-bold text-black-text-01">
-          {isPasswordLocked ? (
+          {created?.isEdited ? (
+            isPasswordLocked ? (
+              <Trans>已設定密碼上鎖。名單更新成功！</Trans>
+            ) : (
+              <Trans>已設定問題上鎖。名單更新成功！</Trans>
+            )
+          ) : isPasswordLocked ? (
             <Trans>已設定密碼上鎖。名單建立成功！</Trans>
           ) : (
             <Trans>已設定問題上鎖。名單建立成功！</Trans>

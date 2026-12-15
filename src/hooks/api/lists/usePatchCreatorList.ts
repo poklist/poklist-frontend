@@ -33,6 +33,7 @@ export const usePatchCreatorList = (options: UsePatchCreatorListOptions) => {
           externalLink: data.externalLink,
           categoryID: data.categoryID,
           type: data.type,
+          lock: data.lock,
         });
         void queryClient.invalidateQueries({
           queryKey: listsKeys.editSettings(data.id),
