@@ -10,17 +10,16 @@ import { MessageType } from '@/enums/Style/index.enum';
 import { useIncreasePasswordCapacity } from '@/hooks/api/lists/useIncreasePasswordCapacity';
 import useClipboard from '@/hooks/useClipboard';
 import { toast } from '@/hooks/useToast';
+import { cn } from '@/lib/utils';
 import { t, Trans } from '@lingui/macro';
 import Image from 'next/image';
 
 interface PasswordConfigSectionProps {
-  isEdit: boolean;
   listID: string;
   passwordItem: GetCreatorListResponse['content']['password'];
 }
 
 const PasswordConfigSection = ({
-  isEdit,
   listID,
   passwordItem,
 }: PasswordConfigSectionProps) => {
@@ -28,8 +27,10 @@ const PasswordConfigSection = ({
 
   const { mutate } = useIncreasePasswordCapacity();
 
+  const password = passwordItem?.password;
+
   const onCopy = async () => {
-    if (passwordItem === null) return;
+    if (!password) return;
     await copy(passwordItem.password);
     toast({
       title: t`已複製到剪貼簿`,
@@ -62,9 +63,19 @@ const PasswordConfigSection = ({
           <Trans>創造朋友圈或粉絲製作專屬內容</Trans>
         </div>
       </div>
-      <div className="flex items-center justify-between rounded-lg border-black px-4 py-3">
-        <div className="flex gap-2.5 text-t1 font-semibold text-black-text-01">
-          {isEdit && passwordItem && passwordItem.password.length > 0 ? (
+      <div
+        className={cn(
+          'flex items-center justify-between rounded-lg border px-4 py-3',
+          password ? 'border-black-text-01 bg-black-text-01' : 'border-black'
+        )}
+      >
+        <div
+          className={cn(
+            'flex gap-2.5 text-t1 font-semibold',
+            password ? 'text-black-tint-04' : 'text-black-text-01'
+          )}
+        >
+          {password ? (
             <>
               <Trans>密碼</Trans>
               <div className="text-yellow-bright-01">
@@ -76,7 +87,7 @@ const PasswordConfigSection = ({
           )}
         </div>
         {/* 建立時還沒有密碼，不能複製 */}
-        {isEdit && (
+        {password && (
           <IconCopy
             onClick={() => void onCopy()}
             width={16.5}

@@ -21,7 +21,6 @@ import z from 'zod';
 type ListLock = z.infer<typeof ListLockSchema>;
 
 interface LockConfigPageProps {
-  isEdit: boolean;
   listID: string;
   passwordItem: GetCreatorListResponse['content']['password'];
   answerSummary: GetCreatorListResponse['content']['answerSummary'];
@@ -31,7 +30,6 @@ interface LockConfigPageProps {
 }
 
 const LockConfigFakePage: React.FC<LockConfigPageProps> = ({
-  isEdit,
   listID,
   passwordItem,
   answerSummary,
@@ -107,7 +105,6 @@ const LockConfigFakePage: React.FC<LockConfigPageProps> = ({
           <div className="mt-6 flex w-full flex-col gap-6">
             {lockMethod === ListLockMethod.PASSWORD && (
               <PasswordConfigSection
-                isEdit={isEdit}
                 listID={listID}
                 passwordItem={passwordItem}
               />
