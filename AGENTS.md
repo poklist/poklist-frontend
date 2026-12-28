@@ -191,13 +191,13 @@ vitest.config.ts
                            ├─ CreateListOrIdeaDrawer
                            └─ ReactQueryDevtools
                └─ <Toaster /> (UI sibling)
-└─ ConditionalLayout            # mount 後再判斷裝置；非 mobile UA 強制導去 /goToMobile（除白名單）
+└─ ConditionalLayout            # mount 後才 render；桌機不再導去 /goToMobile，白框外殼目前只套用在 /goToMobile
 ```
 
 要點：
 
 - **`'use client'` 邊界**：`AppProviders`、`LanguageProvider`、`ClientProviders` 皆是 client component；`app/layout.tsx` 維持 RSC。`generateMetadata` 仍跑在 server side（見 `app/[userCode]/list/[id]/page.tsx`，會在 SSR 直接呼叫後端 `/lists/:id` 與 `/:userCode/info` 用作 OG）。
-- **裝置偵測雙軌**：`useIsMobile` 寫入 `useLayoutStore`，並由 `ConditionalLayout` 攔截 desktop UA 導向 `/goToMobile`。任何全站新頁面務必加進白名單（目前只有 `/error`、`/goToMobile`），否則桌面會 redirect。
+- **裝置偵測雙軌**：`useIsMobile` 寫入 `useLayoutStore`，供 `ConditionalLayout` 的桌面白框使用。2026-12-28 起桌機可直接瀏覽與編輯（PM 試用），`ConditionalLayout` 不再導向 `/goToMobile`；桌機頁面目前撐滿視窗，白框只套用在 `/goToMobile`。
 
 ### 4.2 API 層：ts-rest contract-first（遷移已實質完成）
 
@@ -332,7 +332,7 @@ export const useXxx = (options: UseXxxOptions) => {
 | `/discovery` | `app/discovery/page.tsx` | Hero / Section / Footer，IntersectionObserver lazy |
 | `/official` | `app/official/page.tsx` | 介紹頁 |
 | `/settings` | `app/settings/page.tsx` | |
-| `/error`、`/goToMobile`、`/not-found` | 系統頁 | `/goToMobile` 屬 desktop redirect 白名單 |
+| `/error`、`/goToMobile`、`/not-found` | 系統頁 | `/goToMobile` 頁面保留，但桌機已不會自動導向 |
 | `/[userCode]` | profile，layout 驗證 isUserRoute | 同時是 `/<userCode>/list/<id>` 的 layout 根 |
 | `/user/edit` | profile 編輯（`app/user/edit/page.tsx`） | `/user` 本身沒有頁面，只放個人頁元件 |
 | `/[userCode]/list/[id]` | server component（generateMetadata + 404 校驗）→ `client.tsx` | |
@@ -382,7 +382,7 @@ export const useXxx = (options: UseXxxOptions) => {
 - **字體**：`Inter`（latin）與 `Noto Sans` 透過 `next/font/google` 注入為 CSS variable，自訂 fontSize token：`h1 / h2 / t1 / t2 / t3`。
 - **Button**（[src/components/ui/button.tsx](src/components/ui/button.tsx)）：使用 enum (`ButtonVariant / Size / Shape`)，請優先使用 enum 而非字串字面值，預設 `WHITE / MD / ROUNDED_FULL`。
 - **Drawer 樣式**：底部 vaul drawer 包了一層 `DrawerComponent`（含 header / subHeader / content / startFooter / endFooter / close）。任何「下拉抽屜」UI 請走 `DrawerComponent` + `DrawerIds` 註冊，不要直接動 vaul。
-- **FakePage**：模仿全頁 modal 的 dialog，目前四種 type：`editField`（編輯單一欄位，textarea 或圖片裁切）、`listSelector`（建立 idea 時挑 list）、`lockConfig`（設定名單上鎖方式，進行中）、`replyList`（問答上鎖的回覆列表，疊在 `lockConfig` 上，進行中）。頁面可以疊加：Provider 記錄已開啟的頁面清單，`closeFakePage(pageType)` 只關指定的那一頁（`pageType` 必填，2026-11-10）。被疊在下面的頁面，`DialogContent` 要加 `onInteractOutside={(e) => e.preventDefault()}`：觸控時 Radix 在 document `click` 才判斷「點到外面」，上層頁面已先關掉，下層會誤判而關閉。要新增「假頁」請在 `FakePageType` union 加入、更新 `FakePagePayloadMap`，並在 `FakePageProvider` 的 `emptyPayloads` 補上該頁的 `null`。開啟用 `openFakePage('xxx', payload)`（payload 型別依 pageType 檢查），讀取用 `getPayload('xxx')`（回傳 `FakePagePayloadMap['xxx'] | null`）。開啟時沒帶 payload 會清空該頁的 payload。
+- **FakePage**：模仿全頁 modal 的 dialog，目前四種 type：`editField`（編輯單一欄位，textarea 或圖片裁切）、`listSelector`（建立 idea 時挑 list）、`lockConfig`（設定名單上鎖方式，進行中）、`replyList`（問答上鎖的回覆列表，疊在 `lockConfig` 上，進行中）。頁面可以疊加：Provider 記錄已開啟的頁面清單，`closeFakePage(pageType)` 只關指定的那一頁（`pageType` 必填，2026-11-10）。被疊在下面的頁面，`DialogContent` 要加 `onInteractOutside={(e) => e.preventDefault()}`：觸控時 Radix 在 document `click` 才判斷「點到外面」，上層頁面已先關掉，下層會誤判而關閉。要新增「假頁」請在 `FakePageType` union 加入、更新 `FakePagePayloadMap`，並在 `FakePageProvider` 的 `emptyPayloads` 補上該頁的 `null`。開啟用 `openFakePage('xxx', payload)`（payload 型別依 pageType 檢查），讀取用 `getPayload('xxx')`（回傳 `FakePagePayloadMap['xxx'] | null`）。開啟時沒帶 payload 會清空該頁的 payload。編輯中的暫存 state 要放在 `DialogContent` 內層的子元件（例：`EditFieldFakePage` 的 `EditFieldContent`），關閉時會 unmount，下次打開才不會帶到舊內容。
 - **SwitchWithIcon**（[src/components/SwitchWithIcon](src/components/SwitchWithIcon/index.tsx)）：以 cva 定義 `SwitchVariant`（`DARK` / `LIGHT`）與 `SwitchSize`（`SM` / `MD`），Root 與 Thumb 各一組 cva、共用同一組 variant；預設 `DARK / MD`。
 - **Collapsible**（[src/components/ui/collapsible.tsx](src/components/ui/collapsible.tsx)）：`CollapsibleContent` 內建展開／收合高度動畫（`--radix-collapsible-content-height`）。**間距（padding / margin / gap）請放在 Content 內層 wrapper**，不要放在 Content 本身或父層 gap，否則收合結束時會多跳一下。
 - **動畫 a11y 規約**：
@@ -712,7 +712,7 @@ const likeCount = useMemo(() => {
 2. 建立 `.env.local`，至少填 `NEXT_PUBLIC_API_BASE_URL`、`NEXT_PUBLIC_GOOGLE_CLIENT_ID`、`NEXT_PUBLIC_SITE_URL`。
 3. `npm i`。
 4. `npm run dev`（=`lingui extract && lingui compile && next dev -p 8080`）。
-5. 在瀏覽器以 mobile user-agent 開啟（Chrome DevTools → Device Toolbar → iPhone）；否則會被 `ConditionalLayout` 導去 `/goToMobile`。
+5. 在瀏覽器以 mobile user-agent 開啟（Chrome DevTools → Device Toolbar → iPhone）。桌機 UA 也能開啟，但版面會撐滿視窗。
 6. 開 React Query Devtools 觀察 query key 行為（左下角 logo）。
 7. 改動 i18n 字串後跑 `npm run build-lang` 重新編譯 catalog。
 8. 提交前 `npm run tsc` + `npm run lint` + `npm run format`。
@@ -779,6 +779,8 @@ const likeCount = useMemo(() => {
 - 2026-12-11：提交前自我檢查修正：編輯名單送出失敗會還原上鎖設定、回覆列表抓下一頁失敗會一直重打 API；`list-edit` 新增對應 e2e（§13）。
 - 2026-12-15：dev BE 已切換到新 API，`netlify.toml` 和 Dockerfile 開啟 `NEXT_PUBLIC_FEATURE_LIST_LOCK`；prod image 要等 prod BE 部署新 API 後再 build（§10、§13）。
 - 2026-12-15：修正編輯頁有時把已上鎖名單顯示成未上鎖（帶入舊快取）；編輯名單由未上鎖改成上鎖時，回名單頁顯示 `ListCreatedDrawer`；個人頁名單列表顯示上鎖標示；`list-edit` 與新的 `profile-lists` 新增對應 e2e（§13）。`docs/api/2026-11-21-integration-list.md` 更新為 BE 2026-12-15 的版本。
+- 2026-12-28：暫停 `ConditionalLayout` 對桌機的 `/goToMobile` 導向（原程式碼以註解保留，方便恢復），開放桌機瀏覽與編輯給 PM 試用（§4.1、§6.1、§14）。
+- 2026-12-28：修正 `EditFieldFakePage` 會把上一個欄位的內容帶到下一個欄位、頭貼與封面編輯過一次後無法重新選圖；修正個人自介無法清空；新增 `edit-field` e2e 5 條（§8）。
 若日後架構大幅變動，請以 PR 更新本文件對應段落，避免被當作可信來源誤導後續工程師或 AI。
 
 <!-- CODEGRAPH_START -->

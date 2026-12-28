@@ -122,7 +122,8 @@ const EditUserPage: React.FC = () => {
       characterLimit: 250,
       editingFieldValue: newUserInfo.bio,
       onFieldValueSet: (value: string | undefined) => {
-        if (value) {
+        // 空字串代表清空自介，也要寫入
+        if (value !== undefined) {
           setBio(value);
         } else {
           console.error('value is undefined');
