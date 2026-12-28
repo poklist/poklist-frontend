@@ -1,0 +1,154 @@
+import { expect, Page, test } from '@playwright/test';
+import { anonymousStorageState, buildStorageState } from '../fixtures/auth';
+
+// 浮動按鈕固定在視窗底部：左側按鈕靠左下、「+」靠右下，各視窗寬度相同。
+const BOTTOM_GAP = 8;
+const SIDE_GAP = 26;
+const TOLERANCE = 5;
+
+const expectGap = (actual: number, expected: number, label: string) => {
+  expect(
+    Math.abs(actual - expected),
+    `${label}: ${actual}px, expected ${expected}px`
+  ).toBeLessThanOrEqual(TOLERANCE);
+};
+
+const expectButtonsAtViewportCorners = async (
+  page: Page,
+  { hasAddButton }: { hasAddButton: boolean }
+) => {
+  const leftButtons = page.locator('#floating-button-footer > div > button');
+  const addButton = page.locator('#floating-button-footer > button');
+  await expect(leftButtons.first()).toBeVisible();
+  await expect(addButton).toHaveCount(hasAddButton ? 1 : 0);
+
+  // clientWidth／clientHeight 不含捲軸
+  const viewport = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    height: document.documentElement.clientHeight,
+  }));
+
+  const left = (await leftButtons.first().boundingBox())!;
+  expectGap(left.x, SIDE_GAP, 'left button left gap');
+  expectGap(
+    viewport.height - (left.y + left.height),
+    BOTTOM_GAP,
+    'left button bottom gap'
+  );
+
+  if (!hasAddButton) return;
+  const add = (await addButton.boundingBox())!;
+  expectGap(viewport.width - (add.x + add.width), SIDE_GAP, '"+" right gap');
+  expectGap(
+    viewport.height - (add.y + add.height),
+    BOTTOM_GAP,
+    '"+" bottom gap'
+  );
+};
+
+const PAGES = [
+  { path: '/discovery', hasAddButton: true },
+  { path: '/official', hasAddButton: false },
+  { path: '/usera', hasAddButton: true },
+  { path: '/usera/list/100', hasAddButton: true },
+];
+
+const VIEWPORTS = [
+  { width: 1280, height: 800 },
+  { width: 768, height: 800 },
+  { width: 640, height: 800 },
+  // 手機寬度：修改前後位置相同
+  { width: 390, height: 844 },
+];
+
+test.beforeEach(async ({ request }) => {
+  await request.post('http://localhost:4000/__test__/reset');
+});
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`viewport ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, storageState: anonymousStorageState });
+
+    for (const { path, hasAddButton } of PAGES) {
+      test(`floating buttons sit at the viewport corners on ${path}`, async ({
+        page,
+      }) => {
+        await page.goto(path);
+        await expectButtonsAtViewportCorners(page, { hasAddButton });
+      });
+    }
+  });
+}
+
+test.describe('desktop list page states', () => {
+  test.use({
+    viewport: { width: 1280, height: 800 },
+    storageState: buildStorageState(),
+  });
+
+  test('owner with a liked list has no "+"', async ({ page }) => {
+    await page.goto('/usera/list/100');
+    await expect(page.getByTestId('like-button')).toHaveAttribute(
+      'data-liked',
+      'true'
+    );
+    await expectButtonsAtViewportCorners(page, { hasAddButton: false });
+  });
+
+  test('reader keeps the position before and after liking', async ({
+    page,
+  }) => {
+    await page.goto('/userb/list/102');
+    const likeButton = page.getByTestId('like-button');
+    await expect(likeButton).toHaveAttribute('data-liked', 'false');
+    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+
+    await likeButton.click();
+    await expect(likeButton).toHaveAttribute('data-liked', 'true');
+    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+  });
+});
+
+test.describe('desktop scrolling', () => {
+  test.use({
+    viewport: { width: 1280, height: 800 },
+    storageState: anonymousStorageState,
+  });
+
+  test('short content keeps the buttons at the bottom', async ({ page }) => {
+    await page.goto('/userb/list/102');
+    await expect(page.getByText('Idea 2', { exact: true })).toBeVisible();
+    const isScrollable = await page.evaluate(
+      () =>
+        document.documentElement.scrollHeight >
+        document.documentElement.clientHeight
+    );
+    expect(isScrollable).toBe(false);
+    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+  });
+
+  test('long page keeps the buttons while scrolling', async ({ page }) => {
+    await page.goto('/usera/list/100');
+    await expect(page.getByText('Idea 3', { exact: true })).toBeVisible();
+    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+  });
+});
+
+test.describe('locked list without access', () => {
+  test.use({
+    viewport: { width: 1280, height: 800 },
+    storageState: anonymousStorageState,
+  });
+
+  test('does not show the floating buttons', async ({ page }) => {
+    await page.goto('/userb/list/103');
+    await expect(page.getByTestId('locked-hint-unlock')).toBeVisible();
+    await expect(page.locator('#floating-button-footer')).toHaveCount(0);
+  });
+});

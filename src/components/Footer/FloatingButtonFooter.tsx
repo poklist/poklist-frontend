@@ -77,7 +77,7 @@ const FloatingButtonFooter: React.FC<IFooterProps> = ({
   return (
     <footer
       id="floating-button-footer"
-      className="w-w-mobile-max fixed inset-x-0 bottom-2 z-20 mx-auto flex items-end justify-between px-[26px] sm:sticky md:max-w-mobile-max"
+      className="fixed inset-x-0 bottom-2 z-20 flex items-end justify-between px-[26px]"
     >
       <div className="flex flex-row gap-2">
         {hasLikeButton && (
