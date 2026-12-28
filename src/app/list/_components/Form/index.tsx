@@ -377,7 +377,7 @@ const ListForm = forwardRef<ListFormHandle, IListFormProps>(function ListForm(
             <AutoResizeFields
               name="description"
               control={listForm.control}
-              placeholder={t`描述標題`}
+              placeholder={t`説説主題內容...`}
               maxLength={DESC_MAX_LENGTH}
               textareaControl={descriptionTextarea}
               wrapperClassName="relative flex items-center justify-center"

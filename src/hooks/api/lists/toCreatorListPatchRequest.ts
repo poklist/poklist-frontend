@@ -26,6 +26,17 @@ export const hasLockHistory = (settings: CreatorListSettings): boolean =>
   settings.password !== null ||
   settings.question !== null;
 
+// 編輯名單存檔後，是否要顯示 ListCreatedDrawer 提示密碼：
+// 由未上鎖改成上鎖，或改成密碼上鎖（不論原本是未上鎖還是問題上鎖）時才顯示
+export const shouldShowListCreatedDrawer = (
+  previousMethod: ListLockMethod | undefined,
+  newMethod: ListLockMethod
+): boolean =>
+  (previousMethod === ListLockMethod.NONE &&
+    newMethod !== ListLockMethod.NONE) ||
+  (previousMethod !== ListLockMethod.PASSWORD &&
+    newMethod === ListLockMethod.PASSWORD);
+
 const questionOf = (lock: ListLock) =>
   lock.method === ListLockMethod.QUESTION ? lock.question.trim() : undefined;
 

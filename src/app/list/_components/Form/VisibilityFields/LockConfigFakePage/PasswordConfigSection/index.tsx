@@ -50,7 +50,7 @@ const PasswordConfigSection = ({
           alt="password-lock-image"
           width={80}
           height={80}
-          className="max-h-20 min-h-20 min-w-20 max-w-20"
+          className="mx-auto max-h-20 min-h-20 min-w-20 max-w-20"
         />
         <div className="flex flex-col gap-2 text-t1 text-black-text-01">
           <div className="text-xl font-bold">
@@ -62,8 +62,8 @@ const PasswordConfigSection = ({
           <Trans>創造朋友圈或粉絲製作專屬內容</Trans>
         </div>
       </div>
-      <div className="flex items-center justify-between rounded-lg bg-black-text-01 px-4 py-3">
-        <div className="flex gap-2.5 text-t1 font-semibold text-black-tint-04">
+      <div className="flex items-center justify-between rounded-lg border-black px-4 py-3">
+        <div className="flex gap-2.5 text-t1 font-semibold text-black-text-01">
           {isEdit && passwordItem && passwordItem.password.length > 0 ? (
             <>
               <Trans>密碼</Trans>
@@ -72,7 +72,7 @@ const PasswordConfigSection = ({
               </div>
             </>
           ) : (
-            <Trans>建立名單後，密碼將顯示在此</Trans>
+            <Trans>完成設定後，密碼將顯示於此。</Trans>
           )}
         </div>
         {/* 建立時還沒有密碼，不能複製 */}

@@ -8,6 +8,7 @@ import {
 } from '@/enums/Lists/index.enum';
 import {
   hasLockHistory,
+  shouldShowListCreatedDrawer,
   toCreatorListPatchRequest,
   toListFormLock,
 } from '@/hooks/api/lists/toCreatorListPatchRequest';
@@ -108,6 +109,56 @@ describe('hasLockHistory', () => {
     expect(
       hasLockHistory({ ...questionSettings, method: ListLockMethod.NONE })
     ).toBe(true);
+  });
+});
+
+describe('shouldShowListCreatedDrawer', () => {
+  it('shows it when the list goes from unlocked to any lock method', () => {
+    expect(
+      shouldShowListCreatedDrawer(ListLockMethod.NONE, ListLockMethod.PASSWORD)
+    ).toBe(true);
+    expect(
+      shouldShowListCreatedDrawer(ListLockMethod.NONE, ListLockMethod.QUESTION)
+    ).toBe(true);
+  });
+
+  it('shows it when switching from question lock to password lock', () => {
+    expect(
+      shouldShowListCreatedDrawer(
+        ListLockMethod.QUESTION,
+        ListLockMethod.PASSWORD
+      )
+    ).toBe(true);
+  });
+
+  it('shows it when there was no previous method yet and it becomes password', () => {
+    expect(shouldShowListCreatedDrawer(undefined, ListLockMethod.PASSWORD)).toBe(
+      true
+    );
+  });
+
+  it('does not show it when staying on password lock', () => {
+    expect(
+      shouldShowListCreatedDrawer(
+        ListLockMethod.PASSWORD,
+        ListLockMethod.PASSWORD
+      )
+    ).toBe(false);
+  });
+
+  it('does not show it when switching from password lock to question lock', () => {
+    expect(
+      shouldShowListCreatedDrawer(
+        ListLockMethod.PASSWORD,
+        ListLockMethod.QUESTION
+      )
+    ).toBe(false);
+  });
+
+  it('does not show it when staying unlocked', () => {
+    expect(shouldShowListCreatedDrawer(ListLockMethod.NONE, ListLockMethod.NONE)).toBe(
+      false
+    );
   });
 });
 

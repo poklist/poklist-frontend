@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const APP_PORT = 8080;
+const APP_PORT = 9527;
 const MOCK_PORT = 4000;
 const BASE_URL = `http://localhost:${APP_PORT}`;
 // feature toggle 全部關閉的第二份 build（NEXT_PUBLIC_* 在 build 時寫死，無法同一份 build 切換）

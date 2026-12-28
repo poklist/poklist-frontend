@@ -1,4 +1,8 @@
-import { creatorListsContract, listsContract } from '@/api/contracts';
+import {
+  creatorListsContract,
+  ideasContract,
+  listsContract,
+} from '@/api/contracts';
 
 /**
  * 把 ts-rest contract path（如 '/lists/:listID'）轉成可比對實際請求 URL 的 RegExp
@@ -51,6 +55,11 @@ export const STATUS_WHITELIST: StatusRule[] = [
     method: 'POST',
     pattern: contractPathToRegExp(listsContract.postUnlockContract.path),
     status: [403, 409],
+  },
+  {
+    method: 'GET',
+    pattern: contractPathToRegExp(ideasContract.getIdeasUnderListContract.path),
+    status: [403],
   },
 ];
 

@@ -7,6 +7,7 @@ import { FEATURES } from '@/constants/features';
 import { ListLockMethod } from '@/enums/Lists/index.enum';
 import {
   hasLockHistory,
+  shouldShowListCreatedDrawer,
   toCreatorListPatchRequest,
 } from '@/hooks/api/lists/toCreatorListPatchRequest';
 import { useGetCreatorList } from '@/hooks/api/lists/useGetCreatorList';
@@ -92,12 +93,11 @@ const EditListPage: React.FC = () => {
   const { mutate: patchList } = usePatchCreatorList({
     userCode: me.userCode,
     onSuccess: (data) => {
-      // 由未上鎖改成上鎖時，名單頁顯示 ListCreatedDrawer（和建立名單相同）。
+      // 由未上鎖改成上鎖，或由問題上鎖改成密碼上鎖時，名單頁顯示 ListCreatedDrawer（和建立名單相同）。
       // 和進頁時的設定比：list 可能已經重抓成新的上鎖設定
-      if (
-        listCoverDraft?.method === ListLockMethod.NONE &&
-        data.lock.method !== ListLockMethod.NONE
-      ) {
+      const previousMethod = listCoverDraft?.method;
+      const newMethod = data.lock.method;
+      if (shouldShowListCreatedDrawer(previousMethod, newMethod)) {
         setCreatedLockedList({
           listID: data.id,
           method: data.lock.method,

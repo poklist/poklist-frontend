@@ -249,6 +249,9 @@ msgid "請輸入密碼"
 msgstr "請輸入密碼"
 
 #: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
+msgid "在此回答問題..."
+msgstr "在此回答問題..."
+
 #: src/app/[userCode]/list/[id]/_components/UnlockFakePage/index.tsx
 msgid "在此輸入..."
 msgstr "在此輸入..."
@@ -744,6 +747,10 @@ msgstr "確認設定"
 #~ msgstr "{unlocked}/{limit} 人已解鎖"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
+#~ msgid "建立名單後，密碼將顯示在此"
+#~ msgstr "建立名單後，密碼將顯示在此"
+
+#: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
 #: src/app/list/_components/Form/VisibilityFields/LockTypeDrawer/index.tsx
 msgid "密碼上鎖"
 msgstr "密碼上鎖"
@@ -757,8 +764,8 @@ msgid "創造朋友圈或粉絲製作專屬內容"
 msgstr "創造朋友圈或粉絲製作專屬內容"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
-msgid "建立名單後，密碼將顯示在此"
-msgstr "建立名單後，密碼將顯示在此"
+msgid "完成設定後，密碼將顯示於此。"
+msgstr "完成設定後，密碼將顯示於此。"
 
 #: src/app/list/_components/Form/VisibilityFields/LockConfigFakePage/PasswordConfigSection/index.tsx
 msgid "解鎖名額"
@@ -957,6 +964,10 @@ msgid "公開名單 所有人都可瀏覽"
 msgstr "公開名單 所有人都可瀏覽"
 
 #: src/app/list/_components/Form/index.tsx
+#~ msgid "描述標題"
+#~ msgstr "描述標題"
+
+#: src/app/list/_components/Form/index.tsx
 msgid "編輯名單"
 msgstr "編輯名單"
 
@@ -969,8 +980,8 @@ msgid "更多內容"
 msgstr "更多內容"
 
 #: src/app/list/_components/Form/index.tsx
-msgid "描述標題"
-msgstr "描述標題"
+msgid "説説主題內容..."
+msgstr "説説主題內容..."
 
 #: src/app/list/_components/Form/index.tsx
 msgid "網址"

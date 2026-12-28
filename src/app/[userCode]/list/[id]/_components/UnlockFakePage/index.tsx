@@ -223,7 +223,7 @@ const UnlockListFakePage = ({
                     ref={textareaRef}
                     value={value}
                     onChange={onInput}
-                    placeholder={t`在此輸入...`}
+                    placeholder={t`在此回答問題...`}
                     rows={1}
                     className="w-full resize-none overflow-hidden rounded-2xl border-2 border-black-text-01 px-4 pb-14 pt-16 text-h2 text-black-text-01 placeholder:text-h2"
                   />
