@@ -291,7 +291,6 @@ const VisibilityFields: React.FC<VisibilityFieldProps> = ({
         onCancel={closeSwitchToPrivateDrawer}
       />
       <LockConfigFakePage
-        isEdit={isEdit}
         listID={listID}
         passwordItem={passwordItem}
         answerSummary={answerSummary}
