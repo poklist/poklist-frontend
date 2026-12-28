@@ -295,6 +295,27 @@ test.describe('list edit (owner)', () => {
     await expect(page.getByTestId('list-created-password')).toHaveCount(0);
   });
 
+  test('shows the password after switching from question lock to password lock', async ({
+    page,
+  }) => {
+    const settings = waitForSettings(page, '104');
+    await page.goto('/usera/list/104/edit');
+    await settings;
+    await page.getByTestId('lock-config-edit').click();
+    await page.getByTestId('lock-change-method').click();
+    await page.getByTestId('reset-unlock-confirm').click();
+    await page.getByTestId('lock-type-password').click();
+    await page.getByTestId('lock-config-done').click();
+    await page.getByTestId('edit-mode-save').click();
+    await page.waitForURL(/\/usera\/list\/104$/);
+    await expect(
+      page.getByText('已設定密碼上鎖。名單更新成功！')
+    ).toBeVisible();
+    await expect(page.getByTestId('list-created-password')).toHaveText(
+      MOCK_LIST_PASSWORD
+    );
+  });
+
   test('does not show the locked drawer when the list was already locked', async ({
     page,
   }) => {
