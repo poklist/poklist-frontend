@@ -34,7 +34,7 @@ const QuestionConfigSection = ({
           alt="question-lock-image"
           width={80}
           height={80}
-          className="max-h-20 min-h-20 min-w-20 max-w-20"
+          className="mx-auto max-h-20 min-h-20 min-w-20 max-w-20"
         />
         <div className="flex flex-col gap-2 text-t1 text-black-text-01">
           <div className="text-xl font-bold">

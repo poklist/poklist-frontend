@@ -780,3 +780,14 @@ const likeCount = useMemo(() => {
 - 2026-12-15：dev BE 已切換到新 API，`netlify.toml` 和 Dockerfile 開啟 `NEXT_PUBLIC_FEATURE_LIST_LOCK`；prod image 要等 prod BE 部署新 API 後再 build（§10、§13）。
 - 2026-12-15：修正編輯頁有時把已上鎖名單顯示成未上鎖（帶入舊快取）；編輯名單由未上鎖改成上鎖時，回名單頁顯示 `ListCreatedDrawer`；個人頁名單列表顯示上鎖標示；`list-edit` 與新的 `profile-lists` 新增對應 e2e（§13）。`docs/api/2026-11-21-integration-list.md` 更新為 BE 2026-12-15 的版本。
 若日後架構大幅變動，請以 PR 更新本文件對應段落，避免被當作可信來源誤導後續工程師或 AI。
+
+<!-- CODEGRAPH_START -->
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+<!-- CODEGRAPH_END -->

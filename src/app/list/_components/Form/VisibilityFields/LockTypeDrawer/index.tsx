@@ -32,7 +32,7 @@ const LockTypeDrawer: React.FC = () => {
         </div>
         <Trans>取消</Trans>
       </div>
-      <div className="relative h-48">
+      <div className="relative mx-auto h-48 w-[324px]">
         <Image
           src="/images/form/password_key.png"
           alt="password-lock-image"
