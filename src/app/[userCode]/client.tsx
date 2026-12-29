@@ -10,7 +10,7 @@ export default function UserPage() {
   return (
     <>
       <TileBackground />
-      <div className="relative flex min-h-screen flex-col sm:min-h-desktop-container">
+      <div className="relative flex min-h-[var(--frame-height,100vh)] flex-col sm:min-h-[var(--frame-height,calc(100vh-102px))]">
         <Header />
         <HeroSection />
         <ListSection />

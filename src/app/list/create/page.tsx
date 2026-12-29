@@ -81,7 +81,7 @@ const CreatePage: React.FC = () => {
   }, [checkAuthAndRedirect]);
 
   return (
-    <div className="flex min-h-screen flex-col gap-4">
+    <div className="flex min-h-[var(--frame-height,100vh)] flex-col gap-4">
       <EditModeHeader
         title={t`建立名單`}
         onClose={() => formRef.current?.requestClose()}

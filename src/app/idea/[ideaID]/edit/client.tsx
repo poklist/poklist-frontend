@@ -73,7 +73,7 @@ const EditIdeaPage: React.FC = () => {
   ]);
 
   return (
-    <div className="mt-14 flex min-h-screen flex-col gap-6 sm:min-h-[calc(100vh-102px)]">
+    <div className="mt-14 flex min-h-[calc(var(--frame-height,calc(100vh+3.5rem))-3.5rem)] flex-col gap-6 sm:mt-[var(--frame-top-margin,3.5rem)] sm:min-h-[calc(var(--frame-height,calc(100vh-46px))-var(--frame-top-margin,3.5rem))]">
       {idea && (
         <IdeaFormComponent
           previousIdeaInfo={idea}

@@ -15,7 +15,7 @@ export const HeaderSection = () => {
 
   useEffect(() => {
     const updateWidth = () => {
-      setButtonWidth(window.innerWidth - 144);
+      setButtonWidth(Math.min(window.innerWidth, 430) - 144);
     };
 
     updateWidth();

@@ -171,7 +171,7 @@ const TemporaryCreateListPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-[var(--frame-height,100vh)] flex-col">
       <EditModeHeader
         onClose={() => onDismiss()}
         title={t`建立靈感名單`}

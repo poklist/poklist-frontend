@@ -58,35 +58,46 @@ export default function ConditionalLayout({
 
   const isGoToMobilePage = pathname === StaticRoutes.GO_TO_MOBILE;
 
-  if (isGoToMobilePage) {
-    return (
-      <>
-        <Background />
-        <div className="flex flex-col items-center justify-center">
-          <div
-            className={cn('flex max-h-screen w-full flex-col', {
-              'sm:w-mobile-max': !isMobile,
-            })}
-          >
-            <PromptText />
-            <div
-              className={cn('relative h-screen w-full overflow-hidden', {
-                'sm:w-mobile-max sm:rounded-[20px] sm:border sm:border-black':
-                  !isMobile,
-              })}
-            >
-              <div className="flex h-full flex-col overflow-hidden">
-                <div className="flex-1 overflow-x-hidden overflow-y-scroll bg-white">
-                  {children}
-                </div>
-              </div>
-            </div>
-            <BottomNav />
-          </div>
-        </div>
-      </>
-    );
+  if (isMobile && !isGoToMobilePage) {
+    return <>{children}</>;
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <Background />
+      <div className="flex flex-col items-center justify-center">
+        <div
+          className={cn('flex max-h-screen w-full flex-col', {
+            'sm:w-mobile-max': !isMobile,
+          })}
+        >
+          <PromptText />
+          {/* 白框不捲動：transform 讓框內的 fixed 元素以白框定位；size container 讓頁面用 --frame-height 取得框高 */}
+          <div
+            data-testid={isMobile ? undefined : 'desktop-frame'}
+            className={cn('relative h-screen w-full overflow-hidden', {
+              'transform bg-white [container-type:size] sm:w-mobile-max sm:rounded-[20px] sm:border sm:border-black':
+                !isMobile,
+            })}
+          >
+            <div className="flex h-full flex-col overflow-hidden">
+              <div
+                data-testid={isMobile ? undefined : 'desktop-scroll'}
+                className={cn(
+                  'flex-1 overflow-x-hidden overflow-y-scroll',
+                  isMobile
+                    ? 'bg-white'
+                    : '[--frame-height:100cqh] sm:[--frame-top-margin:0px]'
+                )}
+              >
+                {/* relative：頁面的 absolute 背景跟著內容高度，捲動後仍蓋滿白框 */}
+                <div className={cn({ relative: !isMobile })}>{children}</div>
+              </div>
+            </div>
+          </div>
+          <BottomNav />
+        </div>
+      </div>
+    </>
+  );
 }

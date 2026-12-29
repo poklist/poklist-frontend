@@ -123,7 +123,7 @@ const ReorderIdeaPage: React.FC = () => {
         onSave={() => onConfirmReorder()}
         saveButtonText={t`完成`}
       />
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-[var(--frame-height,100vh)] flex-col sm:min-h-[calc(var(--frame-height,calc(100vh+3.5rem))-3.5rem)]">
         <IdeaList
           ideaList={ideasDraft}
           reorderCallback={onReorder}

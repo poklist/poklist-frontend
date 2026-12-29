@@ -11,7 +11,7 @@ export default function ErrorPage() {
     <LanguageProvider>
       <TileBackground />
       <div
-        className="relative z-10 flex min-h-screen flex-col"
+        className="relative z-10 flex min-h-[var(--frame-height,100vh)] flex-col"
         data-testid="not-found"
       >
         {/* Header */}

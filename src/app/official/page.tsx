@@ -26,7 +26,7 @@ export default function OfficialPage() {
   return (
     <>
       <Header bgColor="transparent" fakeBlockColor="primary" />
-      <main className="flex min-h-screen flex-col">
+      <main className="flex min-h-[var(--frame-height,100vh)] flex-col">
         <FeatureSection
           content={content.FEATURE_SECTION}
           listContent={content.LIST_SECTION}

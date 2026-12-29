@@ -1,7 +1,12 @@
-import { expect, Page, test } from '@playwright/test';
+import { devices, expect, Page, test } from '@playwright/test';
 import { anonymousStorageState, buildStorageState } from '../fixtures/auth';
 
-// 浮動按鈕固定在視窗底部：左側按鈕靠左下、「+」靠右下，各視窗寬度相同。
+// 浮動按鈕固定在底部：左側按鈕靠左下、「+」靠右下。
+// 手機 UA 相對視窗，桌機 UA 相對白框。
+const DESKTOP_DEVICE = {
+  userAgent: devices['Desktop Chrome'].userAgent,
+  isMobile: false,
+};
 const BOTTOM_GAP = 8;
 const SIDE_GAP = 26;
 const TOLERANCE = 5;
@@ -13,7 +18,7 @@ const expectGap = (actual: number, expected: number, label: string) => {
   ).toBeLessThanOrEqual(TOLERANCE);
 };
 
-const expectButtonsAtViewportCorners = async (
+const expectButtonsAtCorners = async (
   page: Page,
   { hasAddButton }: { hasAddButton: boolean }
 ) => {
@@ -22,28 +27,31 @@ const expectButtonsAtViewportCorners = async (
   await expect(leftButtons.first()).toBeVisible();
   await expect(addButton).toHaveCount(hasAddButton ? 1 : 0);
 
-  // clientWidth／clientHeight 不含捲軸
-  const viewport = await page.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    height: document.documentElement.clientHeight,
-  }));
+  // 有白框（桌機）時比較白框；否則比較視窗。clientWidth／clientHeight 不含捲軸
+  const frame = page.getByTestId('desktop-frame');
+  const area = (await frame.count())
+    ? (await frame.boundingBox())!
+    : await page.evaluate(() => ({
+        x: 0,
+        y: 0,
+        width: document.documentElement.clientWidth,
+        height: document.documentElement.clientHeight,
+      }));
+  const bottom = area.y + area.height;
+  const right = area.x + area.width;
 
   const left = (await leftButtons.first().boundingBox())!;
-  expectGap(left.x, SIDE_GAP, 'left button left gap');
+  expectGap(left.x - area.x, SIDE_GAP, 'left button left gap');
   expectGap(
-    viewport.height - (left.y + left.height),
+    bottom - (left.y + left.height),
     BOTTOM_GAP,
     'left button bottom gap'
   );
 
   if (!hasAddButton) return;
   const add = (await addButton.boundingBox())!;
-  expectGap(viewport.width - (add.x + add.width), SIDE_GAP, '"+" right gap');
-  expectGap(
-    viewport.height - (add.y + add.height),
-    BOTTOM_GAP,
-    '"+" bottom gap'
-  );
+  expectGap(right - (add.x + add.width), SIDE_GAP, '"+" right gap');
+  expectGap(bottom - (add.y + add.height), BOTTOM_GAP, '"+" bottom gap');
 };
 
 const PAGES = [
@@ -70,16 +78,19 @@ for (const viewport of VIEWPORTS) {
     test.use({
       viewport,
       storageState: anonymousStorageState,
-      // 桌機寬度不沿用手機模擬（isMobile）
-      ...(viewport.width >= 640 && { isMobile: false }),
+      // 桌機寬度改用桌機 UA
+      ...(viewport.width >= 640 && DESKTOP_DEVICE),
     });
 
     for (const { path, hasAddButton } of PAGES) {
-      test(`floating buttons sit at the viewport corners on ${path}`, async ({
+      test(`floating buttons sit at the corners on ${path}`, async ({
         page,
       }) => {
         await page.goto(path);
-        await expectButtonsAtViewportCorners(page, { hasAddButton });
+        await expect(page.getByTestId('desktop-frame')).toHaveCount(
+          viewport.width >= 640 ? 1 : 0
+        );
+        await expectButtonsAtCorners(page, { hasAddButton });
       });
     }
   });
@@ -87,7 +98,7 @@ for (const viewport of VIEWPORTS) {
 
 const SHORT_VIEWPORTS = [
   { width: 390, height: 500 },
-  { width: 1280, height: 500, isMobile: false },
+  { width: 1280, height: 500, ...DESKTOP_DEVICE },
 ];
 
 const LAST_ROWS = [
@@ -111,9 +122,15 @@ for (const { width, height, ...device } of SHORT_VIEWPORTS) {
         await expect(lastRow).toBeVisible();
         await expect(addButton).toBeVisible();
 
-        await page.evaluate(() =>
-          window.scrollTo(0, document.documentElement.scrollHeight)
-        );
+        if (width >= 640) {
+          await page.getByTestId('desktop-scroll').evaluate((el) => {
+            el.scrollTop = el.scrollHeight;
+          });
+        } else {
+          await page.evaluate(() =>
+            window.scrollTo(0, document.documentElement.scrollHeight)
+          );
+        }
 
         const row = (await lastRow.boundingBox())!;
         const add = (await addButton.boundingBox())!;
@@ -130,7 +147,7 @@ for (const { width, height, ...device } of SHORT_VIEWPORTS) {
 test.describe('desktop list page states', () => {
   test.use({
     viewport: { width: 1280, height: 800 },
-    isMobile: false,
+    ...DESKTOP_DEVICE,
     storageState: buildStorageState(),
   });
 
@@ -140,7 +157,7 @@ test.describe('desktop list page states', () => {
       'data-liked',
       'true'
     );
-    await expectButtonsAtViewportCorners(page, { hasAddButton: false });
+    await expectButtonsAtCorners(page, { hasAddButton: false });
   });
 
   test('reader keeps the position before and after liking', async ({
@@ -149,50 +166,51 @@ test.describe('desktop list page states', () => {
     await page.goto('/userb/list/102');
     const likeButton = page.getByTestId('like-button');
     await expect(likeButton).toHaveAttribute('data-liked', 'false');
-    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+    await expectButtonsAtCorners(page, { hasAddButton: true });
 
     await likeButton.click();
     await expect(likeButton).toHaveAttribute('data-liked', 'true');
-    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+    await expectButtonsAtCorners(page, { hasAddButton: true });
   });
 });
 
 test.describe('desktop scrolling', () => {
   test.use({
     viewport: { width: 1280, height: 800 },
-    isMobile: false,
+    ...DESKTOP_DEVICE,
     storageState: anonymousStorageState,
   });
 
   test('short content keeps the buttons at the bottom', async ({ page }) => {
     await page.goto('/userb/list/102');
     await expect(page.getByText('Idea 2', { exact: true })).toBeVisible();
-    const isScrollable = await page.evaluate(
-      () =>
-        document.documentElement.scrollHeight >
-        document.documentElement.clientHeight
-    );
+    const isScrollable = await page
+      .getByTestId('desktop-scroll')
+      .evaluate((el) => el.scrollHeight > el.clientHeight);
     expect(isScrollable).toBe(false);
-    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+    await expectButtonsAtCorners(page, { hasAddButton: true });
   });
 
   test('long page keeps the buttons while scrolling', async ({ page }) => {
     await page.goto('/usera/list/100');
     await expect(page.getByText('Idea 3', { exact: true })).toBeVisible();
-    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+    await expectButtonsAtCorners(page, { hasAddButton: true });
 
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight)
-    );
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    await expectButtonsAtViewportCorners(page, { hasAddButton: true });
+    const scrollTop = await page
+      .getByTestId('desktop-scroll')
+      .evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop;
+      });
+    expect(scrollTop).toBeGreaterThan(0);
+    await expectButtonsAtCorners(page, { hasAddButton: true });
   });
 });
 
 test.describe('locked list without access', () => {
   test.use({
     viewport: { width: 1280, height: 800 },
-    isMobile: false,
+    ...DESKTOP_DEVICE,
     storageState: anonymousStorageState,
   });
 

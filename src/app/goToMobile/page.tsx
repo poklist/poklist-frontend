@@ -6,7 +6,7 @@ import Image from 'next/image';
 
 export default function GoToMobilePage() {
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
+    <div className="relative z-10 flex min-h-[var(--frame-height,100vh)] flex-col">
       {/* Header */}
       <Header bgColor="transparent" />
 

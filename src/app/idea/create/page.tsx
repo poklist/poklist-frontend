@@ -81,7 +81,7 @@ const IdeaCreatePage: React.FC = () => {
   }, [me.userCode, listID]);
 
   return (
-    <div className="mt-16 flex min-h-screen flex-col gap-6 sm:min-h-[calc(100vh-196px)]">
+    <div className="mt-16 flex min-h-[calc(var(--frame-height,calc(100vh+4rem))-4rem)] flex-col gap-6 sm:mt-[var(--frame-top-margin,4rem)] sm:min-h-[calc(var(--frame-height,calc(100vh-132px))-var(--frame-top-margin,4rem))]">
       <IdeaForm
         completedCallback={onCreateIdea}
         dismissCallback={onDismissCreate}
