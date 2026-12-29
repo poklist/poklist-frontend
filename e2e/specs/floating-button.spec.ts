@@ -67,7 +67,12 @@ test.beforeEach(async ({ request }) => {
 
 for (const viewport of VIEWPORTS) {
   test.describe(`viewport ${viewport.width}x${viewport.height}`, () => {
-    test.use({ viewport, storageState: anonymousStorageState });
+    test.use({
+      viewport,
+      storageState: anonymousStorageState,
+      // 桌機寬度不沿用手機模擬（isMobile）
+      ...(viewport.width >= 640 && { isMobile: false }),
+    });
 
     for (const { path, hasAddButton } of PAGES) {
       test(`floating buttons sit at the viewport corners on ${path}`, async ({
@@ -80,9 +85,52 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+const SHORT_VIEWPORTS = [
+  { width: 390, height: 500 },
+  { width: 1280, height: 500, isMobile: false },
+];
+
+const LAST_ROWS = [
+  { path: '/usera', rowTestId: 'list-row' },
+  { path: '/userb/list/102', rowTestId: 'idea-row' },
+];
+
+for (const { width, height, ...device } of SHORT_VIEWPORTS) {
+  test.describe(`short viewport ${width}x${height}`, () => {
+    test.use({
+      viewport: { width, height },
+      storageState: anonymousStorageState,
+      ...device,
+    });
+
+    for (const { path, rowTestId } of LAST_ROWS) {
+      test(`last row is not covered by "+" on ${path}`, async ({ page }) => {
+        await page.goto(path);
+        const lastRow = page.getByTestId(rowTestId).last();
+        const addButton = page.locator('#floating-button-footer > button');
+        await expect(lastRow).toBeVisible();
+        await expect(addButton).toBeVisible();
+
+        await page.evaluate(() =>
+          window.scrollTo(0, document.documentElement.scrollHeight)
+        );
+
+        const row = (await lastRow.boundingBox())!;
+        const add = (await addButton.boundingBox())!;
+        const rowBottom = row.y + row.height;
+        expect(
+          rowBottom,
+          `last row bottom ${rowBottom}px, "+" top ${add.y}px`
+        ).toBeLessThanOrEqual(add.y);
+      });
+    }
+  });
+}
+
 test.describe('desktop list page states', () => {
   test.use({
     viewport: { width: 1280, height: 800 },
+    isMobile: false,
     storageState: buildStorageState(),
   });
 
@@ -112,6 +160,7 @@ test.describe('desktop list page states', () => {
 test.describe('desktop scrolling', () => {
   test.use({
     viewport: { width: 1280, height: 800 },
+    isMobile: false,
     storageState: anonymousStorageState,
   });
 
@@ -143,6 +192,7 @@ test.describe('desktop scrolling', () => {
 test.describe('locked list without access', () => {
   test.use({
     viewport: { width: 1280, height: 800 },
+    isMobile: false,
     storageState: anonymousStorageState,
   });
 

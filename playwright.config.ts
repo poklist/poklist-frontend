@@ -74,7 +74,7 @@ export default defineConfig({
     {
       command: 'npx tsx e2e/mock-server/start.ts',
       url: `http://localhost:${MOCK_PORT}/usera/info`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       stdout: 'pipe',
     },
     {
@@ -87,7 +87,7 @@ export default defineConfig({
       // share the same env.
       command: 'npm run build:e2e && npm run start',
       url: BASE_URL,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 480_000,
       env: {
         NEXT_PUBLIC_API_BASE_URL: `http://localhost:${MOCK_PORT}`,
@@ -102,7 +102,7 @@ export default defineConfig({
       // webServer 依序啟動，上一個 ready 後才 build 這份，所以 lingui extract 不會同時寫檔。
       command: `npm run build:e2e && npx next start -p ${FLAGS_OFF_PORT}`,
       url: FLAGS_OFF_BASE_URL,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 480_000,
       env: {
         NEXT_PUBLIC_API_BASE_URL: `http://localhost:${MOCK_PORT}`,

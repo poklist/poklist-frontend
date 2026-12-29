@@ -50,10 +50,7 @@ const ListSection: React.FC = () => {
   }
 
   return (
-    <div
-      data-testid="list-preview"
-      className="mb-10 flex-1 bg-transparent sm:mb-0"
-    >
+    <div data-testid="list-preview" className="flex-1 bg-transparent pb-20">
       <div className="flex flex-col bg-white">
         {listPreviews.map((listPreview, index) => {
           const isLastItem = index === listPreviews.length - 1;
