@@ -1,5 +1,6 @@
 'use client';
 
+import { FEATURES } from '@/constants/features';
 import { StaticRoutes } from '@/constants/routes';
 import useCheckStorage from '@/hooks/useCheckStorage';
 import useIsMobile from '@/hooks/useIsMobile';
@@ -33,7 +34,7 @@ export default function ConditionalLayout({
   }, []);
 
   useEffect(() => {
-    if (!isMounted) return;
+    if (!isMounted || FEATURES.desktopLayout) return;
 
     const isMobileDevice =
       /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(

@@ -1,10 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 
 test('app loads on mobile UA without redirecting to goToMobile', async ({
   page,
 }) => {
   await page.goto('/discovery');
   await expect(page).not.toHaveURL(/goToMobile/);
+});
+
+test.describe('desktopLayout on', () => {
+  test.use({ userAgent: devices['Desktop Chrome'].userAgent });
+
+  test('desktop UA is not redirected to goToMobile', async ({ page }) => {
+    await page.goto('/discovery');
+    // 導向發生在 hydration 之後，等網路靜止再斷言，否則會在導向前就通過
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/\/discovery$/);
+  });
 });
 
 test('mock api serves list payload', async ({ request }) => {

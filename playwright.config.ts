@@ -7,8 +7,14 @@ const BASE_URL = `http://localhost:${APP_PORT}`;
 const FLAGS_OFF_PORT = 8081;
 const FLAGS_OFF_BASE_URL = `http://localhost:${FLAGS_OFF_PORT}`;
 // 主 build 開啟的 feature toggle（src/constants/features.ts）
-const FEATURES_ON = { NEXT_PUBLIC_FEATURE_LIST_LOCK: 'true' };
-const FEATURES_OFF = { NEXT_PUBLIC_FEATURE_LIST_LOCK: 'false' };
+const FEATURES_ON = {
+  NEXT_PUBLIC_FEATURE_LIST_LOCK: 'true',
+  NEXT_PUBLIC_FEATURE_DESKTOP_LAYOUT: 'true',
+};
+const FEATURES_OFF = {
+  NEXT_PUBLIC_FEATURE_LIST_LOCK: 'false',
+  NEXT_PUBLIC_FEATURE_DESKTOP_LAYOUT: 'false',
+};
 
 export default defineConfig({
   testDir: './e2e',

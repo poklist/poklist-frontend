@@ -6,6 +6,7 @@
 # prod 用 Dockerfile 部署，不讀這個檔案。這裡的值會蓋過 Netlify 後台的同名變數。
 [build.environment]
   NEXT_PUBLIC_FEATURE_LIST_LOCK = "true"
+  NEXT_PUBLIC_FEATURE_DESKTOP_LAYOUT = "true"
 
 [[headers]]
   for = "/*.js"
