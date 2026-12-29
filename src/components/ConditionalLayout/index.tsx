@@ -1,5 +1,6 @@
 'use client';
 
+import useFrameScrollRestoration from '@/components/ConditionalLayout/useFrameScrollRestoration';
 import { FEATURES } from '@/constants/features';
 import { StaticRoutes } from '@/constants/routes';
 import useCheckStorage from '@/hooks/useCheckStorage';
@@ -25,9 +26,14 @@ export default function ConditionalLayout({
   const navigateTo = useStrictNavigateNext();
   const { isMobile } = useLayoutStore();
   const pathname = usePathname();
+  // 只有桌機的白框需要；手機捲動 window，由瀏覽器處理
+  const [frameScroller, setFrameScroller] = useState<HTMLDivElement | null>(
+    null
+  );
 
   useIsMobile();
   useCheckStorage();
+  useFrameScrollRestoration(frameScroller);
 
   useEffect(() => {
     setIsMounted(true); // 確保 hydration 後才開始依賴 client 狀態
@@ -82,6 +88,7 @@ export default function ConditionalLayout({
           >
             <div className="flex h-full flex-col overflow-hidden">
               <div
+                ref={isMobile ? undefined : setFrameScroller}
                 data-testid={isMobile ? undefined : 'desktop-scroll'}
                 className={cn(
                   'flex-1 overflow-x-hidden overflow-y-scroll',
